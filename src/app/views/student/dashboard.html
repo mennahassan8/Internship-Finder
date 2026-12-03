@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Student dashboard{% endblock %}
+{% block content %}
+<p class="eyebrow">Student dashboard</p>
+<h1 class="page-title">{{ greeting }}, {{ first_name }}</h1>
+<p class="page-subtitle">Here's what's happening with your internship search.</p>
+
+{% if has_endpoint('search.search') %}
+  <a class="btn btn-block dash-cta" href="{{ url_for('search.search') }}">Browse opportunities</a>
+{% endif %}
+
+<div class="stat-grid">
+  <div class="card stat-card">
+    <p class="stat-label">Active applications</p>
+    <p class="stat-value">{{ active_applications }}</p>
+    <p class="stat-note">{{ 'No applications yet' if active_applications == 0 else 'In progress' }}</p>
+  </div>
+
+  <div class="card stat-card">
+    <p class="stat-label">Profile strength</p>
+    <p class="stat-value">{{ strength }}%</p>
+    <div class="progress" aria-hidden="true"><span style="width: {{ strength }}%"></span></div>
+    <a class="stat-note" href="{{ url_for('student.show_profile') }}">{{ strength_hint }}</a>
+  </div>
+</div>
+
+<div class="card section-card">
+  <div class="section-head">
+    <h2>Recent applications</h2>
+    {% if has_endpoint('application.history') %}
+      <a href="{{ url_for('application.history') }}">View all</a>
+    {% endif %}
+  </div>
+
+  {% if recent_applications %}
+    <ul class="app-list">
+      {% for app in recent_applications %}
+        <li>
+          <div>
+            <p class="app-title">{{ app.title }}</p>
+            <p class="app-meta">Updated {{ app.updated }}</p>
+          </div>
+          <span class="badge badge-{{ app.status }}">{{ app.status_label }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No applications yet</p>
+      <p class="empty-text">When you apply to an opportunity, its status will appear here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

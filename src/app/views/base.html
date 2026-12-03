@@ -31,8 +31,16 @@
 
       <nav class="nav" id="nav">
         {% if session.get('user_id') %}
-          <span class="hello">Hi, {{ session.get('full_name') }}</span>
-          <a href="{{ url_for('main.home') }}">Home</a>
+          {% if session.get('role') == 'student' %}
+            <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
+            {% if has_endpoint('search.search') %}<a href="{{ url_for('search.search') }}">Explore</a>{% endif %}
+            <a href="{{ url_for('student.show_profile') }}">Profile</a>
+          {% else %}
+            <a href="{{ url_for('main.home') }}">Home</a>
+          {% endif %}
+          <form class="logout-form" method="post" action="{{ url_for('auth.logout') }}">
+            <button type="submit" class="nav-logout">Sign out</button>
+          </form>
         {% else %}
           <a href="{{ url_for('auth.login') }}">Sign in</a>
           <a class="nav-cta" href="{{ url_for('auth.register') }}">Create account</a>

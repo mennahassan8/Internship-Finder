@@ -87,3 +87,10 @@ class User:
             cur.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
             row = cur.fetchone()
         return User(**row) if row else None
+
+    @staticmethod
+    def update_full_name(user_id, full_name):
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute("UPDATE users SET full_name = %s WHERE user_id = %s", (full_name, user_id))
+        db.commit()

@@ -1,57 +1,24 @@
-"""Unit tests for FR-01 Register and FR-02 Log In.
-
-The database is replaced by a small in-memory fake, so these tests
-run without MySQL.
-"""
+"""Unit tests for FR-01 Register, FR-02 Log In and FR-03 Log Out."""
 import pytest
-from werkzeug.security import generate_password_hash
 
-from app import create_app
-from app.models.user import User
-
-
-@pytest.fixture
-def fake_users(monkeypatch):
-    users = {}
-
-    def find_by_email(email):
-        return users.get(email.lower())
-
-    def register(full_name, email, password, role):
-        uid = len(users) + 1
-        users[email.lower()] = User(uid, full_name, email.lower(),
-                                    generate_password_hash(password), role, "active")
-        return uid
-
-    monkeypatch.setattr(User, "find_by_email", staticmethod(find_by_email))
-    monkeypatch.setattr(User, "register", staticmethod(register))
-    return users
-
-
-@pytest.fixture
-def client(fake_users):
-    app = create_app()
-    app.config.update(TESTING=True, SECRET_KEY="test")
-    return app.test_client()
-
-
-def register_data(**overrides):
-    data = {"full_name": "Sara Ali", "email": "sara@example.com", "role": "student",
-            "password": "secret123"}
-    data.update(overrides)
-    return data
+from conftest import register_data
 
 
 # ---------- FR-01 ----------
-def test_register_success_redirects_to_login(client, fake_users):
+def test_register_success_redirects_to_login(client, fake_db):
     resp = client.post("/register", data=register_data())
     assert resp.status_code == 302 and "/login" in resp.headers["Location"]
-    assert "sara@example.com" in fake_users
+    assert "sara@example.com" in fake_db["users"]
 
 
-def test_register_password_is_hashed(client, fake_users):
+def test_register_student_creates_profile(client, fake_db):
     client.post("/register", data=register_data())
-    assert fake_users["sara@example.com"].password_hash != "secret123"
+    assert 1 in fake_db["profiles"]
+
+
+def test_register_password_is_hashed(client, fake_db):
+    client.post("/register", data=register_data())
+    assert fake_db["users"]["sara@example.com"].password_hash != "secret123"
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -59,13 +26,13 @@ def test_register_password_is_hashed(client, fake_users):
     ("email", "not-an-email", b"valid email"),
     ("password", "short", b"at least 8"),
 ])
-def test_register_invalid_fields_create_nothing(client, fake_users, field, value, message):
+def test_register_invalid_fields_create_nothing(client, fake_db, field, value, message):
     resp = client.post("/register", data=register_data(**{field: value}))
     assert resp.status_code == 400 and message in resp.data
-    assert fake_users == {}
+    assert fake_db["users"] == {}
 
 
-def test_register_duplicate_email(client, fake_users):
+def test_register_duplicate_email(client):
     client.post("/register", data=register_data())
     resp = client.post("/register", data=register_data(full_name="Other"))
     assert resp.status_code == 400 and b"already exists" in resp.data
@@ -77,12 +44,11 @@ def test_register_employer_needs_organization(client):
 
 
 # ---------- FR-02 ----------
-def test_login_success_starts_session(client):
+def test_login_student_opens_dashboard(client):
     client.post("/register", data=register_data())
-    resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123"})
-    assert resp.status_code == 302 and "/home" in resp.headers["Location"]
-    with client.session_transaction() as s:
-        assert s["role"] == "student"
+    resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123"},
+                       follow_redirects=True)
+    assert b"Student dashboard" in resp.data and b"Sara" in resp.data
 
 
 @pytest.mark.parametrize("email,password", [
@@ -95,8 +61,39 @@ def test_login_wrong_credentials_generic_message(client, email, password):
     assert resp.status_code == 401 and b"Invalid email or password" in resp.data
 
 
-def test_login_suspended_account_refused(client, fake_users):
+def test_login_suspended_account_refused(client, fake_db):
     client.post("/register", data=register_data())
-    fake_users["sara@example.com"].account_status = "suspended"
+    fake_db["users"]["sara@example.com"].account_status = "suspended"
     resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123"})
     assert resp.status_code == 403 and b"suspended" in resp.data
+
+
+def test_login_returns_to_requested_page(client):
+    client.post("/register", data=register_data())
+    resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123",
+                                       "next": "/student/profile"})
+    assert resp.headers["Location"].endswith("/student/profile")
+
+
+def test_login_ignores_external_next(client):
+    client.post("/register", data=register_data())
+    resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123",
+                                       "next": "//evil.com"})
+    assert "evil.com" not in resp.headers["Location"]
+
+
+# ---------- FR-03 ----------
+def test_logout_returns_to_landing(student_client):
+    resp = student_client.post("/logout", follow_redirects=True)
+    assert b"You have been signed out" in resp.data and b"Find work" in resp.data
+
+
+def test_after_logout_protected_page_redirects_to_login(student_client):
+    student_client.post("/logout")
+    resp = student_client.get("/student/dashboard")
+    assert resp.status_code == 302 and "/login" in resp.headers["Location"]
+
+
+def test_signed_in_pages_are_not_cached(student_client):
+    resp = student_client.get("/student/dashboard")
+    assert "no-store" in resp.headers["Cache-Control"]

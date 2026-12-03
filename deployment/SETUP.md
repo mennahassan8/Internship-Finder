@@ -11,11 +11,23 @@
    ```
    pip install -r requirements.txt
    ```
-5. Create the database (enter your MySQL root password when asked):
+5. Create the database and load the demo data (enter your MySQL root password when asked).
+   In PowerShell:
    ```
-   mysql -u root -p < src/database/schema.sql
+   Get-Content src\database\schema.sql | mysql -u root -p
+   Get-Content src\database\seed.sql | mysql -u root -p
    ```
-   (Or open `src/database/schema.sql` in MySQL Workbench and run it.)
+   (Or open both files in MySQL Workbench and run them in that order.)
+
+   Demo accounts (password for all: `Password123`):
+   | Email | Role |
+   |---|---|
+   | admin@icp.edu | admin |
+   | maya@university.edu | student (complete profile) |
+   | omar@university.edu | student |
+   | laila@university.edu | student (suspended – cannot sign in) |
+   | hr@brightworks.com | employer |
+   | jobs@niletech.com | employer |
 6. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
 7. Run the app:
    ```

@@ -162,3 +162,55 @@ a:hover { text-decoration: underline; }
   .hero { padding: 32px 22px; }
   .hero h1 { font-size: 2rem; }
 }
+
+/* ---------- Sign out button in the nav ---------- */
+.logout-form { margin: 0; }
+.nav-logout {
+  background: none; border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 14px; font: inherit; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.nav-logout:hover { background: var(--primary-light); color: var(--primary); }
+
+/* ---------- Student dashboard (W-4a) ---------- */
+.narrow-page { max-width: 720px; }
+.dash-cta { margin: 0 0 22px; max-width: 360px; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 18px; }
+.stat-card { padding: 22px; }
+.stat-label { color: #475569; margin: 0 0 8px; }
+.stat-value { font-size: 2rem; font-weight: 800; margin: 0 0 8px; }
+.stat-note { color: var(--primary); font-weight: 600; font-size: .92rem; margin: 0; display: inline-block; }
+.progress { height: 6px; background: var(--primary-light); border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+.progress span { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+
+.section-card { margin-top: 18px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.section-head h2, .card-title { font-size: 1.2rem; margin: 0 0 12px; }
+.app-list { list-style: none; margin: 0; padding: 0; }
+.app-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 0; border-top: 1px solid var(--border);
+}
+.app-list li:first-child { border-top: none; }
+.app-title { font-weight: 700; margin: 0 0 4px; }
+.app-meta { color: var(--muted); font-size: .85rem; margin: 0; }
+
+/* Status badges (shared by all modules) */
+.badge { display: inline-block; padding: 5px 12px; border-radius: 99px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.badge-submitted, .badge-under_review { background: #fdf0c8; color: #8a5a00; }
+.badge-shortlisted, .badge-accepted { background: #d8f3e6; color: #11734b; }
+.badge-rejected { background: #fde2e4; color: #b4232f; }
+
+.empty-state {
+  text-align: center; padding: 22px 12px; border: 1px dashed #cbd5e1; border-radius: 12px; background: var(--bg);
+}
+.empty-title { font-weight: 700; margin: 0 0 6px; }
+.empty-text { color: var(--muted); margin: 0; font-size: .92rem; }
+
+.field textarea { resize: vertical; min-height: 110px; }
+
+@media (max-width: 720px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .dash-cta { max-width: none; }
+  .logout-form { border-top: 1px solid var(--border); }
+  .nav-logout { width: 100%; text-align: left; border: none; border-radius: 0; padding: 14px 20px; }
+}

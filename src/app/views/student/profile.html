@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Profile & CV{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<p class="eyebrow">Profile</p>
+<h1 class="page-title">Profile &amp; CV</h1>
+<p class="page-subtitle">Keep your information current so employers see your best work.</p>
+
+{% macro text_field(name, label, placeholder='', required=False, maxlength=100, type='text') %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
+           maxlength="{{ maxlength }}" value="{{ form.get(name, '') }}"
+           class="{{ 'invalid' if errors.get(name) }}">
+    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro area_field(name, label, placeholder='') %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}</label>
+    <textarea id="{{ name }}" name="{{ name }}" rows="4" placeholder="{{ placeholder }}"
+              class="{{ 'invalid' if errors.get(name) }}">{{ form.get(name, '') }}</textarea>
+    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+<div class="card">
+  <form method="post" action="{{ url_for('student.save_profile') }}" novalidate>
+    {{ text_field('full_name', 'Full name', 'Your full name', required=True) }}
+    {{ text_field('university', 'University', 'e.g. Zewail City', required=True) }}
+    {{ text_field('program', 'Program', 'e.g. Computer Science', required=True) }}
+    {{ text_field('graduation_year', 'Graduation year', 'e.g. 2027', required=True, maxlength=4) }}
+    {{ text_field('skills', 'Skills', 'e.g. python, sql, figma', maxlength=500) }}
+    {{ area_field('interests', 'Career interests', 'Which fields or roles interest you?') }}
+    {{ area_field('experience_summary', 'About you', 'Share your experience and goals...') }}
+
+    <button class="btn" type="submit">Save profile</button>
+  </form>
+</div>
+
+<div class="card section-card">
+  <h2 class="card-title">Your CV</h2>
+  {# Menna (FR-05/06): create views/cv/_cv_card.html and it will appear here automatically. #}
+  {% include "cv/_cv_card.html" ignore missing %}
+  {% if not has_endpoint('cv.upload_cv') %}
+    <div class="empty-state">
+      <p class="empty-title">No CV uploaded</p>
+      <p class="empty-text">CV upload (PDF, max 5 MB) will be available here soon.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
