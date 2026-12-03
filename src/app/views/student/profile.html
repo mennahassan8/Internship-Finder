@@ -42,7 +42,6 @@
 
 <div class="card section-card">
   <h2 class="card-title">Your CV</h2>
-  {# Menna (FR-05/06): create views/cv/_cv_card.html and it will appear here automatically. #}
   {% include "cv/_cv_card.html" ignore missing %}
   {% if not has_endpoint('cv.upload_cv') %}
     <div class="empty-state">

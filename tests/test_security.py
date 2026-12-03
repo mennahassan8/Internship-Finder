@@ -1,4 +1,3 @@
-"""Wednesday – session handling, permissions and CSRF (FR-02, FR-03, NFR-02)."""
 import re
 
 import pytest
@@ -6,12 +5,11 @@ import pytest
 from conftest import make_app, register_data, sign_in
 
 
-# ---------- session re-checked on every request ----------
 def test_suspended_while_signed_in_loses_session(student_client, fake_db):
     fake_db["users"]["sara@example.com"].account_status = "suspended"
     resp = student_client.get("/student/dashboard", follow_redirects=True)
     assert b"Your session has ended" in resp.data and b"Sign in to your account" in resp.data
-    assert b"Please sign in to continue" not in resp.data          # only one message
+    assert b"Please sign in to continue" not in resp.data
 
 
 def test_deleted_account_loses_session(student_client, fake_db):
@@ -26,7 +24,6 @@ def test_role_change_takes_effect_immediately(student_client, fake_db):
 
 
 def test_new_session_on_login(client):
-    """Session fixation: anything in the old session is dropped at login."""
     client.post("/register", data=register_data())
     with client.session_transaction() as s:
         s["planted"] = "x"
@@ -35,7 +32,6 @@ def test_new_session_on_login(client):
         assert "planted" not in s and s["user_id"] == 1
 
 
-# ---------- login redirect ----------
 @pytest.mark.parametrize("bad_next", ["//evil.com", "/\\evil.com", "https://evil.com", "evil.com"])
 def test_login_never_redirects_outside(client, bad_next):
     client.post("/register", data=register_data())
@@ -44,7 +40,6 @@ def test_login_never_redirects_outside(client, bad_next):
     assert "evil.com" not in resp.headers["Location"]
 
 
-# ---------- CSRF ----------
 @pytest.fixture
 def csrf_client(fake_db):
     app = make_app()
@@ -90,13 +85,11 @@ def test_forged_logout_does_not_sign_out(csrf_client):
     t = token_from(csrf_client.get("/login").data)
     csrf_client.post("/login", data={"email": "sara@example.com", "password": "secret123",
                                      "csrf_token": t})
-    assert csrf_client.post("/logout").status_code == 400          # no token: another site
-    assert csrf_client.get("/student/dashboard").status_code == 200   # still signed in
+    assert csrf_client.post("/logout").status_code == 400
+    assert csrf_client.get("/student/dashboard").status_code == 200
 
 
 def test_rejected_cross_site_post_sets_no_cookie(csrf_client, fake_db):
-    """A browser sends no session cookie with another site's POST (SameSite=Lax).
-    The 400 answer must not set a new cookie, or it would sign the user out."""
     from conftest import make_app
     app = make_app()
     app.config["CSRF_ENABLED"] = True
@@ -105,7 +98,6 @@ def test_rejected_cross_site_post_sets_no_cookie(csrf_client, fake_db):
     assert resp.status_code == 400 and "Set-Cookie" not in resp.headers
 
 
-# ---------- cookies ----------
 def test_session_cookie_flags(client):
     client.post("/register", data=register_data())
     resp = sign_in(client, "sara@example.com")

@@ -1,7 +1,3 @@
-"""User Model – table `users` (Design Document 4.4.3).
-
-The only place that reads/writes the users table.
-"""
 import re
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -9,7 +5,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..db import get_db
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-ROLES = ("student", "employer")          # roles a guest may register as
+ROLES = ("student", "employer")
 MIN_PASSWORD_LENGTH = 8
 
 
@@ -24,10 +20,8 @@ class User:
         self.account_status = account_status
         self.created_at = created_at
 
-    # ---------- business rules ----------
     @staticmethod
     def validate_registration(full_name, email, password, role):
-        """Return a dict {field: error message}. Empty dict = valid."""
         errors = {}
         if not full_name:
             errors["full_name"] = "Full name is required."
@@ -51,16 +45,13 @@ class User:
         return errors
 
     def authenticate(self, password):
-        """True if the password matches the stored hash."""
         return check_password_hash(self.password_hash, password)
 
     def is_suspended(self):
         return self.account_status == "suspended"
 
-    # ---------- persistence ----------
     @staticmethod
     def register(full_name, email, password, role):
-        """Insert a new user with a hashed password. Returns the new user_id."""
         db = get_db()
         with db.cursor() as cur:
             cur.execute(

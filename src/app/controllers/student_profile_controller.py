@@ -1,8 +1,3 @@
-"""StudentProfileController – FR-04 Manage Student Profile.
-
-Views: StudentDashboardView (student/dashboard.html), StudentProfileView (student/profile.html).
-Model: StudentProfile (and User for the full name).
-"""
 from datetime import datetime
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -33,8 +28,6 @@ def dashboard():
     strength, strength_hint = profile.strength(session.get("full_name"))
     first_name = (session.get("full_name") or "").split(" ")[0]
 
-    # TODO (Wednesday integration with Menna): real counts and recent applications
-    # from her Application model (FR-20).
     active_applications = 0
     recent_applications = []
 
@@ -50,7 +43,6 @@ def dashboard():
 @student_bp.route("/profile", methods=["GET"])
 @role_required("student")
 def show_profile():
-    """FR-04: view the saved profile."""
     profile = StudentProfile.get_or_create(session["user_id"])
     form = {
         "full_name": session.get("full_name", ""),
@@ -67,7 +59,6 @@ def show_profile():
 @student_bp.route("/profile", methods=["POST"])
 @role_required("student")
 def save_profile():
-    """FR-04: create or edit the profile. Invalid input -> errors shown, nothing saved."""
     profile = StudentProfile.get_or_create(session["user_id"])
     form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}
 

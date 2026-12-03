@@ -1,9 +1,3 @@
-"""Wednesday – integration with teammates' modules.
-
-Small stand-in blueprints play the role of Nehal's search, Menna's CV and
-applications, and Fedaa's employer pages, using the same endpoint names and
-decorators agreed in docs/AUTH_INTEGRATION.md.
-"""
 import pytest
 from flask import Blueprint, session
 from jinja2 import ChoiceLoader, DictLoader
@@ -19,7 +13,7 @@ def build_app_with_teammates():
     search_bp = Blueprint("search", __name__)
 
     @search_bp.route("/opportunities")
-    def search():                                   # public page
+    def search():
         return "search page"
 
     cv_bp = Blueprint("cv", __name__)
@@ -69,9 +63,8 @@ def team_client(fake_db):
     return client
 
 
-# ---------- links appear automatically ----------
 def test_search_links_appear(team_client):
-    assert b'action="/opportunities"' in team_client.get("/").data      # landing search box
+    assert b'action="/opportunities"' in team_client.get("/").data
     sign_in(team_client, "sara@example.com")
     page = team_client.get("/student/dashboard").data
     assert b"Browse opportunities" in page and b">Explore<" in page and b"View all" in page
@@ -88,7 +81,6 @@ def test_teammate_gets_profile_and_current_user(team_client):
     assert team_client.get("/student/cv").data == b"cv for profile 1 of sara@example.com"
 
 
-# ---------- NFR-02: every role against every protected page ----------
 PAGES = {
     "/student/dashboard": "student", "/student/profile": "student", "/student/cv": "student",
     "/student/applications": "student", "/employer/opportunities": "employer",

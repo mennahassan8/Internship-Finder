@@ -1,26 +1,20 @@
-"""Shared test setup.
-
-The database is replaced by small in-memory fakes, so tests run without MySQL.
-"""
 import os
 import sys
 
 import pytest
 from werkzeug.security import generate_password_hash
 
-# Make "app" importable from the src folder.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from app import create_app  # noqa: E402
-from app.models.student_profile import StudentProfile  # noqa: E402
-from app.models.user import User  # noqa: E402
+from app import create_app
+from app.models.student_profile import StudentProfile
+from app.models.user import User
 
 
 @pytest.fixture
 def fake_db(monkeypatch):
     db = {"users": {}, "profiles": {}}
 
-    # ----- User -----
     def find_by_email(email):
         return db["users"].get(email.lower())
 
@@ -43,7 +37,6 @@ def fake_db(monkeypatch):
     monkeypatch.setattr(User, "find_by_id", staticmethod(find_by_id))
     monkeypatch.setattr(User, "update_full_name", staticmethod(update_full_name))
 
-    # ----- StudentProfile -----
     def create_empty(user_id):
         pid = len(db["profiles"]) + 1
         db["profiles"][user_id] = StudentProfile(pid, user_id)
@@ -54,13 +47,12 @@ def fake_db(monkeypatch):
 
     monkeypatch.setattr(StudentProfile, "create_empty", staticmethod(create_empty))
     monkeypatch.setattr(StudentProfile, "get_by_user", staticmethod(get_by_user))
-    monkeypatch.setattr(StudentProfile, "save", lambda self: None)  # object already in fake db
+    monkeypatch.setattr(StudentProfile, "save", lambda self: None)
     return db
 
 
 def make_app():
     app = create_app()
-    # CSRF is switched off for most tests; test_security.py switches it on.
     app.config.update(TESTING=True, SECRET_KEY="test", CSRF_ENABLED=False)
     return app
 
@@ -79,7 +71,6 @@ def register_data(**overrides):
 
 @pytest.fixture
 def student_client(client):
-    """A client already signed in as a student."""
     client.post("/register", data=register_data())
     client.post("/login", data={"email": "sara@example.com", "password": "secret123"})
     return client

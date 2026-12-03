@@ -65,7 +65,6 @@
   </footer>
 
   <script>
-    // Mobile menu (hamburger button)
     const menuBtn = document.getElementById('menu-btn');
     const nav = document.getElementById('nav');
     menuBtn.addEventListener('click', () => {
@@ -74,7 +73,6 @@
     });
   </script>
   <script>
-    // Safety net for teammates' pages: add the CSRF token to any POST form that forgot it.
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     document.querySelectorAll('form').forEach(f => {
       if (f.method.toLowerCase() === 'post' && !f.querySelector('input[name="csrf_token"]')) {

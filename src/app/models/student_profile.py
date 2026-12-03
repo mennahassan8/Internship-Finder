@@ -1,16 +1,9 @@
-"""StudentProfile Model – table `student_profiles` (Design Document 4.4.3).
-
-One profile per student account (user_id is UNIQUE).
-Other modules (CV, Applications) use `student_profile_id` from here.
-"""
 from datetime import date
 
 from ..db import get_db
 
-# Fields shown on the profile page, in order, with their maximum length.
 TEXT_LIMITS = {"university": 100, "program": 100}
 REQUIRED_FIELDS = ("full_name", "university", "program", "graduation_year")
-# Fields counted for "Profile strength" on the dashboard, with the hint to show if missing.
 STRENGTH_FIELDS = [
     ("full_name", "Add your full name"),
     ("university", "Add your university"),
@@ -34,10 +27,8 @@ class StudentProfile:
         self.interests = interests
         self.experience_summary = experience_summary
 
-    # ---------- business rules ----------
     @staticmethod
     def validate(data):
-        """Check the submitted profile form. Returns {field: error}; empty = valid."""
         errors = {}
         labels = {"full_name": "Full name", "university": "University",
                   "program": "Program", "graduation_year": "Graduation year"}
@@ -61,7 +52,6 @@ class StudentProfile:
         return errors
 
     def strength(self, full_name):
-        """Return (percent, hint) for the dashboard 'Profile strength' card."""
         values = {"full_name": full_name, **self.__dict__}
         missing = [hint for field, hint in STRENGTH_FIELDS if not values.get(field)]
         percent = round(100 * (len(STRENGTH_FIELDS) - len(missing)) / len(STRENGTH_FIELDS))
@@ -70,7 +60,6 @@ class StudentProfile:
     def skills_list(self):
         return [s.strip() for s in (self.skills or "").split(",") if s.strip()]
 
-    # ---------- persistence ----------
     @staticmethod
     def get_by_user(user_id):
         db = get_db()
@@ -81,7 +70,6 @@ class StudentProfile:
 
     @staticmethod
     def create_empty(user_id):
-        """Create the (empty) profile for a new student. Returns student_profile_id."""
         db = get_db()
         with db.cursor() as cur:
             cur.execute("INSERT INTO student_profiles (user_id) VALUES (%s)", (user_id,))
@@ -91,7 +79,6 @@ class StudentProfile:
 
     @staticmethod
     def get_or_create(user_id):
-        """Used by every module that needs the signed-in student's profile."""
         profile = StudentProfile.get_by_user(user_id)
         if profile is None:
             StudentProfile.create_empty(user_id)

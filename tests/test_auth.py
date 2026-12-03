@@ -1,10 +1,8 @@
-"""Unit tests for FR-01 Register, FR-02 Log In and FR-03 Log Out."""
 import pytest
 
 from conftest import register_data
 
 
-# ---------- FR-01 ----------
 def test_register_success_redirects_to_login(client, fake_db):
     resp = client.post("/register", data=register_data())
     assert resp.status_code == 302 and "/login" in resp.headers["Location"]
@@ -43,7 +41,6 @@ def test_register_employer_needs_organization(client):
     assert resp.status_code == 400 and b"Organization name is required" in resp.data
 
 
-# ---------- FR-02 ----------
 def test_login_student_opens_dashboard(client):
     client.post("/register", data=register_data())
     resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123"},
@@ -82,7 +79,6 @@ def test_login_ignores_external_next(client):
     assert "evil.com" not in resp.headers["Location"]
 
 
-# ---------- FR-03 ----------
 def test_logout_returns_to_landing(student_client):
     resp = student_client.post("/logout", follow_redirects=True)
     assert b"You have been signed out" in resp.data and b"Find work" in resp.data

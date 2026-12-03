@@ -1,4 +1,3 @@
-"""Unit tests for FR-04 Manage Student Profile."""
 import pytest
 
 from app.models.student_profile import StudentProfile
@@ -9,7 +8,6 @@ VALID = {"full_name": "Sara Ali", "university": "Zewail City", "program": "Compu
          "experience_summary": "Built a web app."}
 
 
-# ---------- access control ----------
 def test_guest_cannot_open_profile(client):
     resp = client.get("/student/profile")
     assert resp.status_code == 302 and "/login" in resp.headers["Location"]
@@ -22,7 +20,6 @@ def test_employer_cannot_open_student_profile(client):
     assert client.get("/student/profile").status_code == 403
 
 
-# ---------- view and save ----------
 def test_profile_page_shows_name(student_client):
     resp = student_client.get("/student/profile")
     assert resp.status_code == 200 and b"Sara Ali" in resp.data
@@ -53,10 +50,9 @@ def test_invalid_profile_saves_nothing(student_client, fake_db, field, value, me
     assert fake_db["profiles"][1].university is None
 
 
-# ---------- dashboard ----------
 def test_dashboard_shows_profile_strength(student_client):
     resp = student_client.get("/student/dashboard")
-    assert b"14%" in resp.data and b"Add your university" in resp.data   # only name filled
+    assert b"14%" in resp.data and b"Add your university" in resp.data
 
 
 def test_strength_complete_profile():

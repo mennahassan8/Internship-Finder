@@ -1,10 +1,8 @@
-"""Database connection helper. Only Models should import this module."""
 import pymysql
 from flask import current_app, g
 
 
 def get_db():
-    """Return one MySQL connection per request."""
     if "db" not in g:
         cfg = current_app.config
         g.db = pymysql.connect(
