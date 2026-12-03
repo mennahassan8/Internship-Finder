@@ -8,6 +8,7 @@
 
 <div class="card">
   <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div class="field">
       <label for="role">I am a <span class="req">*</span></label>

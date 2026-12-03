@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body>
   <header class="site-header">
@@ -39,6 +40,7 @@
             <a href="{{ url_for('main.home') }}">Home</a>
           {% endif %}
           <form class="logout-form" method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="nav-logout">Sign out</button>
           </form>
         {% else %}
@@ -69,6 +71,16 @@
     menuBtn.addEventListener('click', () => {
       const open = nav.classList.toggle('open');
       menuBtn.setAttribute('aria-expanded', open);
+    });
+  </script>
+  <script>
+    // Safety net for teammates' pages: add the CSRF token to any POST form that forgot it.
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    document.querySelectorAll('form').forEach(f => {
+      if (f.method.toLowerCase() === 'post' && !f.querySelector('input[name="csrf_token"]')) {
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = 'csrf_token'; i.value = csrf; f.appendChild(i);
+      }
     });
   </script>
   {% block scripts %}{% endblock %}

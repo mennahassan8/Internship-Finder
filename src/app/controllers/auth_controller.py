@@ -7,6 +7,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 
 from ..models.student_profile import StudentProfile
 from ..models.user import User
+from ..services.auth_service import is_safe_next
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -80,7 +81,7 @@ def login():
     session["full_name"] = user.full_name
 
     # Go back to the page the user wanted, but only inside this site.
-    if next_page.startswith("/") and not next_page.startswith("//"):
+    if is_safe_next(next_page):
         return redirect(next_page)
     return redirect(url_for("main.home"))
 

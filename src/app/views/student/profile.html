@@ -27,6 +27,7 @@
 
 <div class="card">
   <form method="post" action="{{ url_for('student.save_profile') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ text_field('full_name', 'Full name', 'Your full name', required=True) }}
     {{ text_field('university', 'University', 'e.g. Zewail City', required=True) }}
     {{ text_field('program', 'Program', 'e.g. Computer Science', required=True) }}

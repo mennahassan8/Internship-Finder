@@ -30,6 +30,9 @@ def fake_db(monkeypatch):
                                           generate_password_hash(password), role, "active")
         return uid
 
+    def find_by_id(user_id):
+        return next((u for u in db["users"].values() if u.user_id == user_id), None)
+
     def update_full_name(user_id, full_name):
         for u in db["users"].values():
             if u.user_id == user_id:
@@ -37,6 +40,7 @@ def fake_db(monkeypatch):
 
     monkeypatch.setattr(User, "find_by_email", staticmethod(find_by_email))
     monkeypatch.setattr(User, "register", staticmethod(register))
+    monkeypatch.setattr(User, "find_by_id", staticmethod(find_by_id))
     monkeypatch.setattr(User, "update_full_name", staticmethod(update_full_name))
 
     # ----- StudentProfile -----
@@ -54,11 +58,16 @@ def fake_db(monkeypatch):
     return db
 
 
+def make_app():
+    app = create_app()
+    # CSRF is switched off for most tests; test_security.py switches it on.
+    app.config.update(TESTING=True, SECRET_KEY="test", CSRF_ENABLED=False)
+    return app
+
+
 @pytest.fixture
 def client(fake_db):
-    app = create_app()
-    app.config.update(TESTING=True, SECRET_KEY="test")
-    return app.test_client()
+    return make_app().test_client()
 
 
 def register_data(**overrides):
@@ -74,3 +83,7 @@ def student_client(client):
     client.post("/register", data=register_data())
     client.post("/login", data={"email": "sara@example.com", "password": "secret123"})
     return client
+
+
+def sign_in(client, email, password="secret123"):
+    return client.post("/login", data={"email": email, "password": password})
