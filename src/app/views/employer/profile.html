@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Organization profile{% endblock %}
+{% block page_class %}employer-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css') }}">
+
+<p class="eyebrow">Employer profile</p>
+<h1 class="page-title">Organization profile</h1>
+<p class="page-subtitle">Help students understand your mission, work, and culture.</p>
+
+{% macro text_field(name, label, placeholder='', required=False, maxlength=100, type='text') %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
+           maxlength="{{ maxlength }}" value="{{ form.get(name, '') }}"
+           class="{{ 'invalid' if errors.get(name) }}">
+    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro area_field(name, label, placeholder='', required=False, maxlength=5000) %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+    <textarea id="{{ name }}" name="{{ name }}" rows="5" placeholder="{{ placeholder }}"
+              maxlength="{{ maxlength }}"
+              class="{{ 'invalid' if errors.get(name) }}">{{ form.get(name, '') }}</textarea>
+    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+<div class="card employer-card">
+  <form method="post" action="{{ url_for('employer_profile.save_profile') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {{ text_field('organization_name', 'Organization name', 'Northstar Labs',
+                  required=True, maxlength=150) }}
+    {{ text_field('website', 'Website', 'https://...',
+                  required=True, maxlength=255, type='url') }}
+    {{ text_field('industry', 'Industry', 'Technology',
+                  required=True, maxlength=100) }}
+
+    <div class="field">
+      <label for="organization_size">Organization size</label>
+      <select id="organization_size" name="organization_size"
+              class="{{ 'invalid' if errors.get('organization_size') }}">
+        <option value="">Select organization size</option>
+        {% for option in size_options %}
+          <option value="{{ option }}" {{ 'selected' if form.get('organization_size') == option }}>{{ option }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('organization_size') %}<p class="field-error">{{ errors['organization_size'] }}</p>{% endif %}
+    </div>
+
+    {{ area_field('description', 'About the organization',
+                  'Describe your organization...', required=True) }}
+
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+</div>
+{% endblock %}

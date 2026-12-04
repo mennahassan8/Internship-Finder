@@ -13,10 +13,12 @@ def create_app(config_class=Config):
     from .controllers.main_controller import main_bp
     from .controllers.auth_controller import auth_bp
     from .controllers.student_profile_controller import student_bp
+    from .controllers.employer_profile_controller import employer_profile_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp)
+    app.register_blueprint(employer_profile_bp)
 
     app.before_request(check_csrf)
     app.before_request(load_current_user)

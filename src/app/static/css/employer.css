@@ -1,0 +1,11 @@
+/* Employer module styles (FR-07, FR-09, FR-10, FR-11).
+   Shared components (card, field, btn, badge, ...) come from style.css. */
+
+.employer-page { max-width: 900px; }
+.employer-card { max-width: 760px; }
+.employer-card .field textarea { min-height: 130px; }
+.employer-card .btn { margin-top: 4px; }
+
+@media (max-width: 480px) {
+  .employer-card { padding: 20px; }
+}
