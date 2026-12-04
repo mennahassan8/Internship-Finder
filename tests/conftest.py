@@ -260,6 +260,7 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Application, "list_by_student", staticmethod(app_list_by_student))
         monkeypatch.setattr(Application, "find_detail_for_student", staticmethod(app_detail_for_student))
         monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
+        monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
 
         yield db
 
