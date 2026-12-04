@@ -1,11 +1,113 @@
 /* Employer module styles (FR-07, FR-09, FR-10, FR-11).
    Shared components (card, field, btn, badge, ...) come from style.css. */
 
-.employer-page { max-width: 900px; }
+.employer-page { max-width: 1000px; }
 .employer-card { max-width: 760px; }
-.employer-card .field textarea { min-height: 130px; }
+.employer-card .field textarea { min-height: 110px; }
 .employer-card .btn { margin-top: 4px; }
+
+/* ---------- status / verification ---------- */
+.employer-status-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+.employer-status-note {
+  color: #475569;
+  font-size: .92rem;
+}
+.badge-neutral { background: #e8edf3; color: #475569; }
+
+/* ---------- listing manager ---------- */
+.employer-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 18px;
+}
+.employer-manager-page .stat-grid { margin-bottom: 22px; }
+.listing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.listing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  max-width: none;
+}
+.listing-main { min-width: 0; }
+.listing-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.listing-meta {
+  color: #475569;
+  font-size: .88rem;
+  margin: 0;
+}
+.listing-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.listing-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inline-form { margin: 0; }
+.btn-sm { padding: 8px 14px; font-size: .88rem; }
+
+/* ---------- listing editor ---------- */
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.employer-editor-card { max-width: 820px; }
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.editor-actions .btn { margin-top: 0; }
+.editor-note {
+  color: #475569;
+  font-size: .85rem;
+  margin: 12px 0 0;
+}
+.back-link {
+  color: var(--primary);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .employer-toolbar { justify-content: stretch; }
+  .employer-toolbar .btn { width: 100%; text-align: center; }
+  .listing-row { padding: 16px; }
+  .listing-side { width: 100%; justify-content: space-between; }
+}
 
 @media (max-width: 480px) {
   .employer-card { padding: 20px; }
+  .listing-row { padding: 14px; }
+  .listing-actions { width: 100%; }
+  .listing-actions .btn,
+  .listing-actions .inline-form { flex: 1 1 auto; }
+  .listing-actions .inline-form .btn { width: 100%; }
 }

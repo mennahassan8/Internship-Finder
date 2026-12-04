@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}My listings{% endblock %}
+{% block page_class %}employer-page employer-manager-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+
+<p class="eyebrow">Employer</p>
+<h1 class="page-title">My listings</h1>
+<p class="page-subtitle">{{ profile.organization_name }}</p>
+
+<div class="employer-status-line">
+  <span class="badge {{ profile.verification_badge_class() }}">{{ profile.verification_label() }}</span>
+  <span class="employer-status-note">
+    {% if profile.verification_status == 'approved' %}
+      Your organization can publish listings.
+    {% elif profile.verification_status == 'rejected' %}
+      Publishing is locked until an administrator approves your profile.
+    {% else %}
+      Publishing is locked until an administrator approves your profile.
+    {% endif %}
+  </span>
+</div>
+
+{% if not profile.is_approved() %}
+  <div class="alert alert-error" role="alert">
+    Your organization is not approved yet. You can create and edit drafts, but
+    publishing is blocked until an administrator approves your profile.
+  </div>
+{% endif %}
+
+<div class="employer-toolbar">
+  <a class="btn" href="{{ url_for('opportunity.new_listing') }}">Create listing</a>
+</div>
+
+<div class="stat-grid">
+  <div class="card stat-card">
+    <p class="stat-label">Published</p>
+    <p class="stat-value">{{ published_count }}</p>
+    <p class="stat-note">Visible to students while open</p>
+  </div>
+  <div class="card stat-card">
+    <p class="stat-label">Drafts</p>
+    <p class="stat-value">{{ draft_count }}</p>
+    <p class="stat-note">Only visible to you</p>
+  </div>
+</div>
+
+{% if listings %}
+  <ul class="listing-list">
+    {% for listing in listings %}
+      <li class="card listing-row">
+        <div class="listing-main">
+          <p class="listing-title">{{ listing.title }}</p>
+          <p class="listing-meta">
+            {{ listing.type_label() }}
+            &middot; {{ listing.remote_label() }}
+            &middot; {{ listing.deadline_display() }}
+          </p>
+        </div>
+        <div class="listing-side">
+          <span class="badge {{ listing.status_badge_class() }}">{{ listing.status_label() }}</span>
+          <div class="listing-actions">
+            {% if listing.is_editable() %}
+              <a class="btn btn-outline btn-sm"
+                 href="{{ url_for('opportunity.edit_listing', opportunity_id=listing.opportunity_id) }}">Edit</a>
+            {% endif %}
+            {% if listing.status == 'draft' %}
+              <form method="post" class="inline-form"
+                    action="{{ url_for('opportunity.publish_listing', opportunity_id=listing.opportunity_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm" type="submit">Publish</button>
+              </form>
+            {% elif listing.status == 'published' %}
+              <form method="post" class="inline-form"
+                    action="{{ url_for('opportunity.close_listing', opportunity_id=listing.opportunity_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline btn-sm" type="submit">Close</button>
+              </form>
+            {% elif listing.status == 'closed' %}
+              <form method="post" class="inline-form"
+                    action="{{ url_for('opportunity.archive_listing', opportunity_id=listing.opportunity_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline btn-sm" type="submit">Archive</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card empty-state">
+    <p class="empty-title">No listings yet</p>
+    <p class="empty-text">Create a draft, then publish it once your organization is approved.</p>
+  </div>
+{% endif %}
+{% endblock %}

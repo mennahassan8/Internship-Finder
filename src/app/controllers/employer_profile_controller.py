@@ -5,14 +5,27 @@ from ..services.auth_service import role_required
 
 employer_profile_bp = Blueprint("employer_profile", __name__, url_prefix="/employer")
 
-PROFILE_FIELDS = ("organization_name", "website", "industry",
-                  "organization_size", "description")
+PROFILE_FIELDS = ("organization_name", "description", "industry", "location",
+                  "contact_email", "contact_phone", "website",
+                  "organization_size")
 
 
 def _profile_form(profile):
     return {
         field: (getattr(profile, field) if profile else "") or ""
         for field in PROFILE_FIELDS
+    }
+
+
+def _profile_kwargs(form):
+    return {
+        "description": form["description"] or None,
+        "industry": form["industry"] or None,
+        "location": form["location"] or None,
+        "contact_email": form["contact_email"] or None,
+        "contact_phone": form["contact_phone"] or None,
+        "website": form["website"] or None,
+        "organization_size": form["organization_size"] or None,
     }
 
 
@@ -50,20 +63,14 @@ def save_profile():
         EmployerProfile.create(
             session["user_id"],
             form["organization_name"],
-            form["website"],
-            form["industry"],
-            form["organization_size"] or None,
-            form["description"],
+            **_profile_kwargs(form),
         )
         flash("Organization profile saved. It is pending approval.", "success")
     else:
         EmployerProfile.update(
             session["user_id"],
             form["organization_name"],
-            form["website"],
-            form["industry"],
-            form["organization_size"] or None,
-            form["description"],
+            **_profile_kwargs(form),
         )
         flash("Organization profile saved.", "success")
 
