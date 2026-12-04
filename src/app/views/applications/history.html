@@ -9,8 +9,8 @@
     <h1 class="page-title">Application history</h1>
     <p class="page-subtitle" style="margin-bottom: 0;">Track every submitted application and its current review status.</p>
   </div>
-  {% if has_endpoint('search.search') %}
-    <a class="btn" href="{{ url_for('search.search') }}">Browse opportunities</a>
+  {% if has_endpoint('search.index') %}
+    <a class="btn" href="{{ url_for('search.index') }}">Browse opportunities</a>
   {% elif has_endpoint('application.browse_open') %}
     <a class="btn" href="{{ url_for('application.browse_open') }}">Browse opportunities</a>
   {% endif %}
@@ -44,8 +44,8 @@
       <p class="empty-title">No applications yet</p>
       <p class="empty-text">When you apply to an opportunity, you can track its status timeline and interviews here.</p>
       <div style="margin-top: 16px;">
-        {% if has_endpoint('search.search') %}
-          <a class="btn btn-sm" href="{{ url_for('search.search') }}">Find an opportunity</a>
+        {% if has_endpoint('search.index') %}
+          <a class="btn btn-sm" href="{{ url_for('search.index') }}">Find an opportunity</a>
         {% elif has_endpoint('application.browse_open') %}
           <a class="btn btn-sm" href="{{ url_for('application.browse_open') }}">Find an opportunity</a>
         {% endif %}

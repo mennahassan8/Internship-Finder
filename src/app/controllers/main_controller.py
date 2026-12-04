@@ -7,7 +7,7 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def landing():
-    search_url = url_for("search.search") if "search.search" in current_app.view_functions else None
+    search_url = url_for("search.index") if "search.index" in current_app.view_functions else None
     return render_template("main/landing.html", search_url=search_url)
 
 

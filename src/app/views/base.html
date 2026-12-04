@@ -34,7 +34,7 @@
         {% if session.get('user_id') %}
           {% if session.get('role') == 'student' %}
             <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
-            {% if has_endpoint('search.search') %}<a href="{{ url_for('search.search') }}">Explore</a>{% elif has_endpoint('application.browse_open') %}<a href="{{ url_for('application.browse_open') }}">Explore</a>{% endif %}
+            {% if has_endpoint('search.index') %}<a href="{{ url_for('search.index') }}">Explore</a>{% elif has_endpoint('application.browse_open') %}<a href="{{ url_for('application.browse_open') }}">Explore</a>{% endif %}
             {% if has_endpoint('application.history') %}<a href="{{ url_for('application.history') }}">Applications</a>{% endif %}
             {% if has_endpoint('cv.upload_cv') %}<a href="{{ url_for('cv.upload_cv') }}">My CV</a>{% endif %}
             <a href="{{ url_for('student.show_profile') }}">Profile</a>

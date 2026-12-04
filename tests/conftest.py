@@ -12,6 +12,7 @@ from app import create_app
 from app.models.application import Application, DuplicateApplicationError
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV
+from app.models.employer_profile import EmployerProfile
 from app.models.opportunity import Opportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
@@ -26,6 +27,7 @@ def fake_db(monkeypatch):
             "cvs": {},
             "applications": {},
             "history": {},
+            "employers": {},
             "upload_dir": upload_dir,
         }
 
@@ -64,6 +66,12 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(StudentProfile, "create_empty", staticmethod(create_empty))
         monkeypatch.setattr(StudentProfile, "get_by_user", staticmethod(get_by_user))
         monkeypatch.setattr(StudentProfile, "save", lambda self: None)
+
+        def employer_create_pending(user_id, organization_name):
+            db["employers"][user_id] = organization_name
+            return len(db["employers"])
+
+        monkeypatch.setattr(EmployerProfile, "create_pending", staticmethod(employer_create_pending))
 
         def cv_get_active(student_profile_id):
             matches = [
