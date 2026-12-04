@@ -56,16 +56,19 @@ $mysql = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
 Get-Content src\database\schema.sql | & $mysql -u root -p
 Get-Content src\database\seed.sql | & $mysql -u root -p
 Get-Content src\database\seed_employer.sql | & $mysql -u root -p
+Get-Content src\database\seed_cv_applications.sql | & $mysql -u root -p
 ```
 
 `seed_employer.sql` adds two employer profiles (Brightworks = approved,
-NileTech = pending), three published listings and one draft. All seed files are
-safe to run more than once.
+NileTech = pending), three published listings and one draft. `seed_cv_applications.sql`
+adds a sample application and status timeline for `omar@university.edu`. All seed files
+are safe to run more than once.
 
-For an existing database from an earlier phase, run the idempotent migration:
+For an existing database from an earlier phase, run the idempotent migrations:
 
 ```powershell
 Get-Content src\database\migrations\001_employer_profile_fields.sql | & $mysql -u root -p
+Get-Content src\database\migrations\002_cv_applications.sql | & $mysql -u root -p
 ```
 
 ### Demo accounts
@@ -117,12 +120,44 @@ Rules implemented:
 Public helpers for the search and details pages live in
 `src/app/models/opportunity.py`; see `docs/EMPLOYER_HANDOFF.md`.
 
+## CV management & applications module (FR-05, FR-06, FR-19, FR-20)
+
+Sign in as a student (e.g. `maya@university.edu` / `Password123`), then use:
+
+| Page | URL |
+|---|---|
+| Profile & CV card | `/student/profile` |
+| CV management | `/student/cv` |
+| Open opportunities | `/student/applications/opportunities` |
+| Apply confirmation | `/student/applications/apply/<opportunity_id>` |
+| Application history | `/student/applications` |
+| Application detail & timeline | `/student/applications/<application_id>` |
+
+Rules implemented:
+
+- **FR-05 & FR-06** — PDF-only uploads up to 5 MB stored outside `static/`
+  (`uploads/cv/<student_profile_id>/<cv_id>.pdf`) and served via access-controlled
+  `/student/cv/<cv_id>/download`. Replacing or removing the active CV never affects
+  previously submitted applications.
+- **FR-19** — Submitting an application checks that the opportunity is published and
+  open, the student profile is complete, an active CV exists, eligibility is confirmed,
+  and no duplicate `(student_profile_id, opportunity_id)` exists, then creates the
+  `Application` and initial `ApplicationStatusHistory` row atomically.
+- **FR-20** — Lists applications with status badges and provides chronological status
+  timeline, attached CV download, cover message, and interview details.
+
 ## Tests
 
 The suite uses in-memory stand-ins and does not touch MySQL:
 
 ```powershell
 .\venv\Scripts\python.exe -m pytest -q
+```
+
+Run only the CV & applications module tests:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\test_cv_applications.py -q
 ```
 
 Run only the employer module tests:

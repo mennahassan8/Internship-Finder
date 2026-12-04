@@ -12,3 +12,4 @@ Get-Content src\database\migrations\001_employer_profile_fields.sql | mysql -u r
 | Script | Purpose |
 |---|---|
 | `001_employer_profile_fields.sql` | Adds `employer_profiles.website` and `employer_profiles.organization_size` (FR-07). |
+| `002_cv_applications.sql` | Adds `cvs`, `applications`, and `application_status_history` tables (FR-05, FR-06, FR-19, FR-20). |

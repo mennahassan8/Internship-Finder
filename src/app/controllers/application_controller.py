@@ -1,0 +1,153 @@
+from flask import (Blueprint, abort, flash, redirect, render_template,
+                   request, session, url_for)
+
+from ..models.application import Application, DuplicateApplicationError
+from ..models.cv import CV
+from ..models.opportunity import Opportunity
+from ..models.student_profile import StudentProfile
+from ..services.auth_service import current_user, role_required
+
+application_bp = Blueprint("application", __name__)
+
+
+def _apply_context(opp, org, profile, active_cv, existing=None,
+                   cover_message="", confirm_eligibility=False, errors=None):
+    user = current_user()
+    full_name = user.full_name if user else session.get("full_name", "")
+    profile_complete = bool(
+        (full_name or "").strip()
+        and (profile.university or "").strip()
+        and (profile.program or "").strip()
+        and profile.graduation_year
+    )
+    return {
+        "opportunity": opp,
+        "organization": org,
+        "profile": profile,
+        "full_name": full_name,
+        "profile_complete": profile_complete,
+        "active_cv": active_cv,
+        "existing": existing,
+        "cover_message": cover_message,
+        "confirm_eligibility": confirm_eligibility,
+        "errors": errors or {},
+    }
+
+
+def _handle_apply_submission(opportunity_id):
+    bundle = Opportunity.find_public(opportunity_id)
+    if bundle is None:
+        abort(404)
+
+    opp = bundle["opportunity"]
+    org = bundle["organization"]
+    profile = StudentProfile.get_or_create(session["user_id"])
+    active_cv = CV.get_active(profile.student_profile_id)
+    existing = Application.find_by_student_and_opportunity(
+        profile.student_profile_id, opp.opportunity_id
+    )
+    user = current_user()
+    full_name = user.full_name if user else session.get("full_name", "")
+
+    cover_message = request.form.get("cover_message", "").strip()
+    confirm_eligibility = request.form.get("confirm_eligibility") == "on"
+
+    errors = Application.validate_submission(
+        opp, profile, active_cv, cover_message, confirm_eligibility, full_name
+    )
+    if errors:
+        flash(next(iter(errors.values())), "error")
+        ctx = _apply_context(
+            opp, org, profile, active_cv,
+            existing=existing,
+            cover_message=cover_message,
+            confirm_eligibility=confirm_eligibility,
+            errors=errors,
+        )
+        return render_template("applications/apply.html", **ctx), 400
+
+    try:
+        application_id = Application.create(
+            student_profile_id=profile.student_profile_id,
+            opportunity_id=opp.opportunity_id,
+            cv_id=active_cv.cv_id,
+            cover_message=cover_message,
+            user_id=session["user_id"],
+        )
+    except DuplicateApplicationError as exc:
+        flash(str(exc), "error")
+        existing = Application.find_by_student_and_opportunity(
+            profile.student_profile_id, opp.opportunity_id
+        )
+        ctx = _apply_context(
+            opp, org, profile, active_cv,
+            existing=existing,
+            cover_message=cover_message,
+            confirm_eligibility=confirm_eligibility,
+            errors={"duplicate": str(exc)},
+        )
+        return render_template("applications/apply.html", **ctx), 400
+
+    flash("Your application was submitted.", "success")
+    return redirect(url_for("application.detail", application_id=application_id))
+
+
+@application_bp.route("/student/applications", methods=["GET"])
+@role_required("student")
+def history():
+    profile = StudentProfile.get_or_create(session["user_id"])
+    applications = Application.list_by_student(profile.student_profile_id)
+    return render_template("applications/history.html", applications=applications)
+
+
+@application_bp.route("/student/applications/<int:application_id>", methods=["GET"])
+@role_required("student")
+def detail(application_id):
+    profile = StudentProfile.get_or_create(session["user_id"])
+    record = Application.find_detail_for_student(application_id, profile.student_profile_id)
+    if record is None:
+        abort(404)
+    return render_template("applications/detail.html", **record)
+
+
+@application_bp.route("/student/applications/opportunities", methods=["GET"])
+@role_required("student")
+def browse_open():
+    profile = StudentProfile.get_or_create(session["user_id"])
+    listings = Opportunity.list_published()
+    applied_ids = Application.applied_opportunity_ids(profile.student_profile_id)
+    return render_template(
+        "applications/browse.html",
+        listings=listings,
+        applied_ids=applied_ids,
+    )
+
+
+@application_bp.route("/student/applications/apply/<int:opportunity_id>", methods=["GET", "POST"])
+@role_required("student")
+def apply(opportunity_id):
+    if request.method == "POST":
+        return _handle_apply_submission(opportunity_id)
+
+    bundle = Opportunity.find_public(opportunity_id)
+    if bundle is None:
+        abort(404)
+
+    opp = bundle["opportunity"]
+    org = bundle["organization"]
+    profile = StudentProfile.get_or_create(session["user_id"])
+    active_cv = CV.get_active(profile.student_profile_id)
+    existing = Application.find_by_student_and_opportunity(
+        profile.student_profile_id, opp.opportunity_id
+    )
+    ctx = _apply_context(opp, org, profile, active_cv, existing=existing)
+    return render_template("applications/apply.html", **ctx)
+
+
+@application_bp.route("/applications", methods=["POST"])
+@role_required("student")
+def submit_application():
+    opportunity_id = request.form.get("opportunity_id", type=int)
+    if not opportunity_id:
+        abort(400)
+    return _handle_apply_submission(opportunity_id)

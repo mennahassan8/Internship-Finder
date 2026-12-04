@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Apply to {{ opportunity.title }}{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cv_applications.css') }}">
+
+<a class="back-link" href="{{ url_for('application.history') }}">&larr; Back to applications</a>
+<p class="eyebrow">Application</p>
+<div class="app-header-row">
+  <div>
+    <h1 class="page-title">Apply to {{ opportunity.title }}</h1>
+    <p class="page-subtitle" style="margin-bottom: 0;">
+      {{ organization.organization_name or 'Employer' }} · Review your details before submitting.
+    </p>
+  </div>
+  <span class="badge {{ opportunity.status_badge_class() }}">{{ opportunity.status_label() }}</span>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Opportunity summary</h2>
+  <div class="info-grid">
+    <div class="info-item">
+      <p class="info-label">Type &amp; arrangement</p>
+      <p class="info-value">{{ opportunity.type_label() }} · {{ opportunity.remote_label() }}</p>
+    </div>
+    <div class="info-item">
+      <p class="info-label">Location &amp; deadline</p>
+      <p class="info-value">{{ opportunity.location or 'Remote' }} · {{ opportunity.deadline_display() }}</p>
+    </div>
+  </div>
+
+  {% if opportunity.eligibility %}
+    <div class="eligibility-box">
+      <p class="info-label" style="color: var(--primary-dark);">Recorded eligibility criteria</p>
+      <p>{{ opportunity.eligibility }}</p>
+    </div>
+  {% endif %}
+
+  {% if opportunity.application_instructions %}
+    <div class="info-item" style="margin-bottom: 16px;">
+      <p class="info-label">Application instructions</p>
+      <p style="margin: 4px 0 0; line-height: 1.5;">{{ opportunity.application_instructions }}</p>
+    </div>
+  {% endif %}
+</div>
+
+{% if existing %}
+  <div class="card section-card">
+    <div class="empty-state">
+      <p class="empty-title">Already applied</p>
+      <p class="empty-text">You submitted an application for this opportunity on {{ existing.submitted_display() }}.</p>
+    </div>
+    <div style="margin-top: 16px;">
+      <a class="btn" href="{{ url_for('application.detail', application_id=existing.application_id) }}">View application status</a>
+    </div>
+  </div>
+{% elif not opportunity.is_open() %}
+  <div class="card section-card">
+    <div class="empty-state">
+      <p class="empty-title">Applications closed</p>
+      <p class="empty-text">
+        {% if opportunity.status == 'closed' %}
+          This opportunity has been closed by the employer and is not accepting new applications.
+        {% else %}
+          The deadline ({{ opportunity.deadline_display() }}) has passed.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+{% else %}
+  <div class="card section-card">
+    <h2 class="card-title">1. Confirm your student profile</h2>
+    <div class="info-grid">
+      <div class="info-item">
+        <p class="info-label">Full name</p>
+        <p class="info-value">{{ full_name or 'Not set' }}</p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">University &amp; program</p>
+        <p class="info-value">
+          {% if profile.university and profile.program %}
+            {{ profile.university }} — {{ profile.program }}
+          {% else %}
+            Incomplete
+          {% endif %}
+        </p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">Graduation year</p>
+        <p class="info-value">{{ profile.graduation_year or 'Not set' }}</p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">Skills</p>
+        <p class="info-value">{{ profile.skills or 'Not listed' }}</p>
+      </div>
+    </div>
+    {% if not profile_complete %}
+      <div class="alert alert-error" role="alert">
+        Please complete your university, program, and graduation year in your
+        <a href="{{ url_for('student.show_profile') }}">Student Profile</a> before applying.
+      </div>
+    {% else %}
+      <p class="cv-hint"><a href="{{ url_for('student.show_profile') }}">Edit profile details</a></p>
+    {% endif %}
+  </div>
+
+  <div class="card section-card">
+    <h2 class="card-title">2. Active CV</h2>
+    {% if active_cv %}
+      <div class="cv-meta-box" style="margin-bottom: 0;">
+        <div class="cv-file-info">
+          <div class="cv-file-icon" aria-hidden="true">PDF</div>
+          <div>
+            <p class="cv-file-name">{{ active_cv.file_name }}</p>
+            <p class="cv-file-sub">{{ active_cv.size_display() }} · Uploaded {{ active_cv.uploaded_display() }}</p>
+          </div>
+        </div>
+        <div class="cv-actions-row">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('cv.download_cv', cv_id=active_cv.cv_id) }}" target="_blank" rel="noopener">Preview PDF</a>
+          <a class="btn btn-outline btn-sm" href="{{ url_for('cv.upload_cv') }}">Change CV</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="alert alert-error" role="alert">
+        You do not have an active CV. <a href="{{ url_for('cv.upload_cv') }}">Upload a PDF CV</a> before submitting your application.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card section-card">
+    <h2 class="card-title">3. Cover message &amp; confirmation</h2>
+    <form id="apply-form" method="post" action="{{ url_for('application.apply', opportunity_id=opportunity.opportunity_id) }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="cover_message">Why are you interested? (optional)</label>
+        <textarea id="cover_message" name="cover_message" rows="4" maxlength="2000"
+                  placeholder="Share a short note highlighting relevant coursework, projects, or motivation."
+                  class="{{ 'invalid' if errors.get('cover_message') }}">{{ cover_message }}</textarea>
+        {% if errors.get('cover_message') %}<p class="field-error">{{ errors['cover_message'] }}</p>{% endif %}
+      </div>
+
+      <div class="checkbox-field">
+        <input id="confirm_eligibility" type="checkbox" name="confirm_eligibility"
+               {% if confirm_eligibility %}checked{% endif %}>
+        <label for="confirm_eligibility">
+          I confirm that I meet the stated eligibility requirements and that my profile and CV details are accurate. <span class="req">*</span>
+        </label>
+      </div>
+      {% if errors.get('confirm_eligibility') %}
+        <p class="field-error" style="margin-top: -12px; margin-bottom: 16px;">{{ errors['confirm_eligibility'] }}</p>
+      {% endif %}
+
+      <button id="submit-app-btn" class="btn btn-block" type="submit">Submit application</button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const applyForm = document.getElementById('apply-form');
+  const submitBtn = document.getElementById('submit-app-btn');
+  if (applyForm && submitBtn) {
+    applyForm.addEventListener('submit', () => {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+    });
+  }
+</script>
+{% endblock %}
