@@ -24,3 +24,98 @@ CREATE TABLE IF NOT EXISTS student_profiles (
     CONSTRAINT fk_student_profiles_user
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ---------- Employer Profile & Opportunity (Fedaa, Phase 4) ----------
+CREATE TABLE IF NOT EXISTS employer_profiles (
+    employer_profile_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id             INT NOT NULL UNIQUE,
+    organization_name   VARCHAR(150) NOT NULL,
+    description         TEXT,
+    industry            VARCHAR(100),
+    website             VARCHAR(255),
+    organization_size   VARCHAR(30),
+    location            VARCHAR(120),
+    contact_email       VARCHAR(120),
+    contact_phone       VARCHAR(30),
+    verification_status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_employer_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS opportunities (
+    opportunity_id           INT AUTO_INCREMENT PRIMARY KEY,
+    employer_profile_id      INT NOT NULL,
+    title                    VARCHAR(150) NOT NULL,
+    description              TEXT,
+    type                     VARCHAR(30),
+    location                 VARCHAR(120),
+    remote_status            ENUM('on_site','remote','hybrid') DEFAULT NULL,
+    eligibility              TEXT,
+    required_skills          TEXT,
+    application_instructions TEXT,
+    deadline                 DATE DEFAULT NULL,
+    status                   ENUM('draft','published','closed','archived','hidden') NOT NULL DEFAULT 'draft',
+    published_at             DATETIME DEFAULT NULL,
+    created_at               TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at               TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_opp_employer FOREIGN KEY (employer_profile_id)
+        REFERENCES employer_profiles(employer_profile_id) ON DELETE CASCADE,
+    INDEX idx_opp_status_deadline (status, deadline)
+);
+
+-- ---------- CV Management & Applications (Menna, Phase 4) ----------
+CREATE TABLE IF NOT EXISTS cvs (
+    cv_id              INT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id INT NOT NULL,
+    file_name          VARCHAR(255) NOT NULL,
+    file_type          VARCHAR(20)  NOT NULL DEFAULT 'pdf',
+    file_size_bytes    INT          NOT NULL,
+    storage_reference  VARCHAR(255) NOT NULL,
+    is_active          BOOLEAN      NOT NULL DEFAULT TRUE,
+    uploaded_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cvs_student FOREIGN KEY (student_profile_id)
+        REFERENCES student_profiles(student_profile_id) ON DELETE CASCADE,
+    CONSTRAINT chk_cvs_size CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880),
+    INDEX idx_cvs_student_active (student_profile_id, is_active)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS applications (
+    application_id     INT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id INT NOT NULL,
+    opportunity_id     INT NOT NULL,
+    cv_id              INT NULL,
+    cover_message      TEXT NULL,
+    current_status     ENUM('submitted','under_review','shortlisted','accepted','rejected')
+                       NOT NULL DEFAULT 'submitted',
+    submitted_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_app_student FOREIGN KEY (student_profile_id)
+        REFERENCES student_profiles(student_profile_id) ON DELETE CASCADE,
+    CONSTRAINT fk_app_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
+    CONSTRAINT fk_app_cv FOREIGN KEY (cv_id)
+        REFERENCES cvs(cv_id) ON DELETE SET NULL,
+    UNIQUE KEY uq_applications_student_opportunity (student_profile_id, opportunity_id),
+    INDEX idx_applications_student_submitted (student_profile_id, submitted_at),
+    INDEX idx_applications_opportunity (opportunity_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS application_status_history (
+    history_id     INT AUTO_INCREMENT PRIMARY KEY,
+    application_id INT NOT NULL,
+    changed_by     INT NOT NULL,
+    old_status     VARCHAR(20) NOT NULL DEFAULT '',
+    new_status     VARCHAR(20) NOT NULL,
+    changed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    change_note    VARCHAR(255) NULL,
+    CONSTRAINT fk_hist_application FOREIGN KEY (application_id)
+        REFERENCES applications(application_id) ON DELETE CASCADE,
+    CONSTRAINT fk_hist_user FOREIGN KEY (changed_by)
+        REFERENCES users(user_id),
+    INDEX idx_hist_app (application_id, changed_at)
+) ENGINE=InnoDB;
+
+
+
+
+
