@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS employer_profiles (
     organization_name   VARCHAR(150) NOT NULL,
     description         TEXT,
     industry            VARCHAR(100),
+    website             VARCHAR(255),
+    organization_size   VARCHAR(30),
     location            VARCHAR(120),
     contact_email       VARCHAR(120),
     contact_phone       VARCHAR(30),
