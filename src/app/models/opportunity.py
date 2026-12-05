@@ -319,6 +319,7 @@ class Opportunity:
     @staticmethod
     def list_published():
        
+        db = get_db()
         with db.cursor() as cur:
             cur.execute(
                 Opportunity._public_select()

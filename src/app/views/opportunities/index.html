@@ -10,55 +10,19 @@
 
   <select name="type">
     <option value="">All types</option>
-    <option
-      value="internship"
-      {%
-      if
-      opp_type=""
-      ="internship"
-      %}selected{%
-      endif
-      %}
-    >
+    <option value="internship" {% if opp_type == "internship" %}selected{% endif %}>
       Internship
     </option>
-    <option
-      value="full_time"
-      {%
-      if
-      opp_type=""
-      ="full_time"
-      %}selected{%
-      endif
-      %}
-    >
+    <option value="full_time" {% if opp_type == "full_time" %}selected{% endif %}>
       Full-time
     </option>
-    <option
-      value="part_time"
-      {%
-      if
-      opp_type=""
-      ="part_time"
-      %}selected{%
-      endif
-      %}
-    >
+    <option value="part_time" {% if opp_type == "part_time" %}selected{% endif %}>
       Part-time
     </option>
-    <option
-      value="training"
-      {%
-      if
-      opp_type=""
-      ="training"
-      %}selected{%
-      endif
-      %}
-    >
+    <option value="training" {% if opp_type == "training" %}selected{% endif %}>
       Training
     </option>
-    <option value="other" {% if opp_type="" ="other" %}selected{% endif %}>
+    <option value="other" {% if opp_type == "other" %}selected{% endif %}>
       Other
     </option>
   </select>
@@ -78,13 +42,13 @@
   <input type="date" name="deadline" value="{{ deadline or '' }}" />
 
   <select name="sort">
-    <option value="newest" {% if sort="" ="newest" %}selected{% endif %}>
+    <option value="newest" {% if sort == "newest" %}selected{% endif %}>
       Newest first
     </option>
-    <option value="oldest" {% if sort="" ="oldest" %}selected{% endif %}>
+    <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>
       Oldest first
     </option>
-    <option value="deadline" {% if sort="" ="deadline" %}selected{% endif %}>
+    <option value="deadline" {% if sort == "deadline" %}selected{% endif %}>
       Deadline
     </option>
   </select>
