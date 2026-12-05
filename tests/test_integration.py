@@ -11,7 +11,7 @@ def build_app_with_teammates(upload_folder=None):
     search_bp = Blueprint("search", __name__)
 
     @search_bp.route("/opportunities")
-    def search():
+    def index():
         return "search page"
 
     employer_bp = Blueprint("employer", __name__)

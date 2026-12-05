@@ -5,8 +5,8 @@
 <h1 class="page-title">{{ greeting }}, {{ first_name }}</h1>
 <p class="page-subtitle">Here's what's happening with your internship search.</p>
 
-{% if has_endpoint('search.search') %}
-  <a class="btn btn-block dash-cta" href="{{ url_for('search.search') }}">Browse opportunities</a>
+{% if has_endpoint('search.index') %}
+  <a class="btn btn-block dash-cta" href="{{ url_for('search.index') }}">Browse opportunities</a>
 {% elif has_endpoint('application.browse_open') %}
   <a class="btn btn-block dash-cta" href="{{ url_for('application.browse_open') }}">Browse opportunities</a>
 {% endif %}

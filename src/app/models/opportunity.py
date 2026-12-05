@@ -44,6 +44,12 @@ OPPORTUNITY_COLUMNS = (
     "created_at", "updated_at",
 )
 
+SORT_MAP = {
+    "newest": "o.published_at DESC, o.opportunity_id DESC",
+    "oldest": "o.published_at ASC, o.opportunity_id ASC",
+    "deadline": "CASE WHEN o.deadline IS NULL THEN 1 ELSE 0 END, o.deadline ASC",
+}
+
 
 def _text(value):
     if value is None:
@@ -54,7 +60,7 @@ def _text(value):
 
 
 def _as_date(value):
-    """Return a date for a form string or DB date, or None if unparseable."""
+    
     if not value:
         return None
     if isinstance(value, date):
@@ -91,8 +97,7 @@ class Opportunity:
         self.created_at = created_at
         self.updated_at = updated_at
 
-    # ---------- labels (SRS 3.5.1: same status wording everywhere) ----------
-
+    
     def status_label(self):
         return STATUS_LABELS.get(self.status, (self.status or "draft").title())
 
@@ -109,7 +114,7 @@ class Opportunity:
         return self.status in EDITABLE_STATUSES
 
     def is_open(self):
-        """True only for a published listing whose deadline has not passed."""
+       
         due = _as_date(self.deadline)
         return self.status == "published" and due is not None and due >= date.today()
 
@@ -122,15 +127,11 @@ class Opportunity:
             return ""
         return self.published_at.strftime("%d %b %Y")
 
-    # ---------- validation ----------
+    
 
     @staticmethod
     def validate(data, require_publish_fields=False, require_future_deadline=False):
-        """Validate editor input.
-
-        A draft only needs a non-blank title (FR-09). Publishing (FR-11) and
-        edits (FR-10) add the remaining checks.
-        """
+        
         errors = {}
         title = _text(data.get("title"))
         if not title:
@@ -206,7 +207,6 @@ class Opportunity:
             require_future_deadline=True,
         )
 
-    # ---------- persistence ----------
 
     @staticmethod
     def create_draft(employer_profile_id, title, description=None, type=None,
@@ -250,7 +250,7 @@ class Opportunity:
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):
-        """Edit content only: status, published_at and applications are untouched."""
+       
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
@@ -285,7 +285,6 @@ class Opportunity:
             )
         db.commit()
 
-    # ---------- public data for Nehal (search + details) ----------
 
     @staticmethod
     def _organization_from_row(row):
@@ -319,12 +318,11 @@ class Opportunity:
 
     @staticmethod
     def list_published():
-        """Search feed: published, not expired. Drafts/closed/archived/hidden excluded."""
-        db = get_db()
+       
         with db.cursor() as cur:
             cur.execute(
                 Opportunity._public_select()
-                + "WHERE o.status = 'published' AND o.deadline >= CURDATE() "
+                + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
                 "ORDER BY o.published_at DESC, o.opportunity_id DESC"
             )
             rows = cur.fetchall()
@@ -339,13 +337,59 @@ class Opportunity:
         ]
 
     @staticmethod
-    def find_public(opportunity_id):
-        """Details lookup for FR-16.
+    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest"):
+        """Filtered and sorted public opportunities feed for search."""
+        db = get_db()
+        sql = (
+            Opportunity._public_select()
+            + "WHERE o.status = 'published' "
+            "AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
+        )
+        params = []
 
-        Drafts, archived and hidden listings are never public. Closed and
-        expired listings ARE returned so the details page can show that status
-        without an active Apply button.
-        """
+        q = _text(q)
+        opp_type = _text(opp_type)
+        location = _text(location)
+        skill = _text(skill)
+        deadline = _text(deadline)
+
+        if q:
+            sql += "AND (o.title LIKE %s OR o.required_skills LIKE %s OR ep.organization_name LIKE %s) "
+            like = f"%{q}%"
+            params.extend([like, like, like])
+        if opp_type:
+            sql += "AND o.type = %s "
+            params.append(opp_type)
+        if location:
+            sql += "AND (o.location LIKE %s OR (%s = 'Remote' AND o.remote_status = 'remote')) "
+            params.extend([f"%{location}%", location])
+        if skill:
+            sql += "AND o.required_skills LIKE %s "
+            params.append(f"%{skill}%")
+        if deadline:
+            sql += "AND o.deadline <= %s "
+            params.append(deadline)
+
+        order_by = SORT_MAP.get(sort, SORT_MAP["newest"])
+        sql += f"ORDER BY {order_by}"
+
+        with db.cursor() as cur:
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+
+        return [
+            {
+                "opportunity": Opportunity(**{
+                    column: row[column] for column in OPPORTUNITY_COLUMNS
+                }),
+                "organization": Opportunity._organization_from_row(row),
+            }
+            for row in rows
+        ]
+
+    @staticmethod
+    def find_public(opportunity_id):
+        
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
