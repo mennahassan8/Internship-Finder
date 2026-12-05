@@ -5,8 +5,10 @@
 <h1 class="page-title">{{ greeting }}, {{ first_name }}</h1>
 <p class="page-subtitle">Here's what's happening with your internship search.</p>
 
-{% if has_endpoint('search.search') %}
-  <a class="btn btn-block dash-cta" href="{{ url_for('search.search') }}">Browse opportunities</a>
+{% if has_endpoint('search.index') %}
+  <a class="btn btn-block dash-cta" href="{{ url_for('search.index') }}">Browse opportunities</a>
+{% elif has_endpoint('application.browse_open') %}
+  <a class="btn btn-block dash-cta" href="{{ url_for('application.browse_open') }}">Browse opportunities</a>
 {% endif %}
 
 <div class="stat-grid">
@@ -37,7 +39,13 @@
       {% for app in recent_applications %}
         <li>
           <div>
-            <p class="app-title">{{ app.title }}</p>
+            <p class="app-title">
+              {% if has_endpoint('application.detail') and app.application_id %}
+                <a href="{{ url_for('application.detail', application_id=app.application_id) }}">{{ app.title }}</a>
+              {% else %}
+                {{ app.title }}
+              {% endif %}
+            </p>
             <p class="app-meta">Updated {{ app.updated }}</p>
           </div>
           <span class="badge badge-{{ app.status }}">{{ app.status_label }}</span>
