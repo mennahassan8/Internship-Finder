@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block page_class %}auth-page{% endblock %}
+{% block content %}
+<p class="eyebrow">Welcome to ICP</p>
+<h1 class="page-title">Create your account</h1>
+<p class="page-subtitle">Choose your role and start building your future.</p>
+
+<div class="card">
+  <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="role">I am a <span class="req">*</span></label>
+      <select id="role" name="role" class="{{ 'invalid' if errors.role }}">
+        <option value="student" {% if form.get('role', 'student') == 'student' %}selected{% endif %}>Student</option>
+        <option value="employer" {% if form.get('role') == 'employer' %}selected{% endif %}>Employer</option>
+      </select>
+      {% if errors.role %}<p class="field-error">{{ errors.role }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="full_name">Full name <span class="req">*</span></label>
+      <input id="full_name" name="full_name" placeholder="Your full name" maxlength="100"
+             value="{{ form.get('full_name', '') }}" class="{{ 'invalid' if errors.full_name }}">
+      {% if errors.full_name %}<p class="field-error">{{ errors.full_name }}</p>{% endif %}
+    </div>
+
+    <div class="field" id="org-field">
+      <label for="organization_name">Organization name <span class="req">*</span></label>
+      <input id="organization_name" name="organization_name" placeholder="Your company or organization"
+             maxlength="120" value="{{ form.get('organization_name', '') }}"
+             class="{{ 'invalid' if errors.organization_name }}">
+      {% if errors.organization_name %}<p class="field-error">{{ errors.organization_name }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="email"><span id="email-label">University email</span> <span class="req">*</span></label>
+      <input id="email" name="email" type="email" placeholder="you@university.edu" maxlength="120"
+             value="{{ form.get('email', '') }}" class="{{ 'invalid' if errors.email }}">
+      {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="password">Password <span class="req">*</span></label>
+      <input id="password" name="password" type="password" placeholder="8+ characters"
+             class="{{ 'invalid' if errors.password }}">
+      {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+    </div>
+
+    <button class="btn btn-block" type="submit">Create account</button>
+  </form>
+
+  <p class="form-footer">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const role = document.getElementById('role');
+  const orgField = document.getElementById('org-field');
+  const emailLabel = document.getElementById('email-label');
+  const emailInput = document.getElementById('email');
+  function updateRole() {
+    const employer = role.value === 'employer';
+    orgField.style.display = employer ? 'block' : 'none';
+    emailLabel.textContent = employer ? 'Work email' : 'University email';
+    emailInput.placeholder = employer ? 'you@company.com' : 'you@university.edu';
+  }
+  role.addEventListener('change', updateRole);
+  updateRole();
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Your career starts here</p>
+  <h1>Find work that moves you forward.</h1>
+  <p>Discover internships and co-op opportunities from employers who want university talent.</p>
+
+  {% if search_url %}
+  <form class="hero-box" method="get" action="{{ search_url }}">
+    <input name="q" placeholder="Role, employer, or keyword" aria-label="Search">
+    <button class="btn" type="submit">Search opportunities</button>
+  </form>
+  {% else %}
+  <div class="hero-actions">
+    <a class="btn" href="{{ url_for('auth.register') }}">Create an account</a>
+    <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Sign in</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

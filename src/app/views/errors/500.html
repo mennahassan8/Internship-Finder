@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block page_class %}auth-page{% endblock %}
+{% block content %}
+<p class="eyebrow">Error 500</p>
+<h1 class="page-title">Something went wrong</h1>
+<p class="page-subtitle">The server could not complete your request. Please try again in a moment.</p>
+<a class="btn" href="{{ url_for('main.landing') }}">Back to home</a>
+{% endblock %}
