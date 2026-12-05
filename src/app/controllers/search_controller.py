@@ -1,5 +1,5 @@
 from datetime import date
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, render_template, request
 from app.db import get_db
 
 search_bp = Blueprint("search", __name__)
@@ -59,3 +59,21 @@ def index():
         deadline=deadline,
         sort=sort,
     )
+
+
+@search_bp.route("/opportunities/<int:opp_id>")
+def detail(opp_id):
+    db = get_db()
+    opp = db.execute(
+        """
+        SELECT o.*, e.organization_name
+        FROM opportunities o
+        JOIN employer_profiles e ON o.employer_profile_id = e.employer_profile_id
+        WHERE o.opportunity_id = ? AND o.status IN ('published', 'closed')
+        """,
+        (opp_id,),
+    ).fetchone()
+    if not opp:
+        abort(404)
+    is_closed = opp["status"] == "closed"
+    return render_template("opportunities/detail.html", opp=opp, is_closed=is_closed)

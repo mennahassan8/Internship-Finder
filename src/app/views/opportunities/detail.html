@@ -1,0 +1,25 @@
+{% extends "base.html" %} {% block content %} {% if is_closed %}
+<div>This opportunity is closed</div>
+{% endif %}
+
+<p>{{ opp.organization_name }} · {{ opp.location }}</p>
+<h1>{{ opp.title }}</h1>
+
+<h3>About the role</h3>
+<p>{{ opp.description }}</p>
+
+<h3>What you bring</h3>
+<p>{{ opp.eligibility }}</p>
+
+<p>Required skills: {{ opp.required_skills }}</p>
+
+<div>
+  <p>Application deadline: {{ opp.deadline }}</p>
+  <p>Type: {{ opp.type }}</p>
+</div>
+
+{% if is_closed %}
+<button type="button" disabled>Applications closed</button>
+{% else %}
+<a href="/opportunities/{{ opp.opportunity_id }}/apply">Apply now</a>
+{% endif %} {% endblock %}
