@@ -38,8 +38,6 @@
             <a href="{{ url_for('student.show_profile') }}">Profile</a>
           {% else %}
             <a href="{{ url_for('main.home') }}">Home</a>
-            {% if session.get('role') == 'employer' and has_endpoint('employer_profile.show_profile') %}<a href="{{ url_for('employer_profile.show_profile') }}">Organization</a>{% endif %}
-            {% if session.get('role') == 'employer' and has_endpoint('opportunity.listing_manager') %}<a href="{{ url_for('opportunity.listing_manager') }}">My listings</a>{% endif %}
           {% endif %}
           <form class="logout-form" method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
