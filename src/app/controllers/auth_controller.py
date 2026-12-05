@@ -1,5 +1,6 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
+from ..models.employer_profile import EmployerProfile
 from ..models.student_profile import StudentProfile
 from ..models.user import User
 from ..services.auth_service import is_safe_next
@@ -35,6 +36,8 @@ def register():
     user_id = User.register(form["full_name"], form["email"], password, form["role"])
     if form["role"] == "student":
         StudentProfile.create_empty(user_id)
+    else:
+        EmployerProfile.create_pending(user_id, form["organization_name"])
 
     flash("Account created successfully. Please sign in.", "success")
     return redirect(url_for("auth.login"))

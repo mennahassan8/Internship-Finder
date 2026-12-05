@@ -2,6 +2,8 @@ from datetime import datetime
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
+from ..models.application import Application
+from ..models.cv import CV
 from ..models.student_profile import StudentProfile
 from ..models.user import User
 from ..services.auth_service import role_required
@@ -28,8 +30,9 @@ def dashboard():
     strength, strength_hint = profile.strength(session.get("full_name"))
     first_name = (session.get("full_name") or "").split(" ")[0]
 
-    active_applications = 0
-    recent_applications = []
+    active_applications, recent_applications = Application.recent_for_dashboard(
+        profile.student_profile_id
+    )
 
     return render_template(
         "student/dashboard.html",
@@ -44,6 +47,7 @@ def dashboard():
 @role_required("student")
 def show_profile():
     profile = StudentProfile.get_or_create(session["user_id"])
+    active_cv = CV.get_active(profile.student_profile_id)
     form = {
         "full_name": session.get("full_name", ""),
         "university": profile.university or "",
@@ -53,20 +57,32 @@ def show_profile():
         "interests": profile.interests or "",
         "experience_summary": profile.experience_summary or "",
     }
-    return render_template("student/profile.html", form=form, errors={}, profile=profile)
+    return render_template(
+        "student/profile.html",
+        form=form,
+        errors={},
+        profile=profile,
+        active_cv=active_cv,
+    )
 
 
 @student_bp.route("/profile", methods=["POST"])
 @role_required("student")
 def save_profile():
     profile = StudentProfile.get_or_create(session["user_id"])
+    active_cv = CV.get_active(profile.student_profile_id)
     form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}
 
     errors = StudentProfile.validate(form)
     if errors:
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
-        return render_template("student/profile.html", form=form, errors=errors,
-                               profile=profile), 400
+        return render_template(
+            "student/profile.html",
+            form=form,
+            errors=errors,
+            profile=profile,
+            active_cv=active_cv,
+        ), 400
 
     profile.university = form["university"]
     profile.program = form["program"]
