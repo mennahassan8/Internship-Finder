@@ -18,10 +18,3 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     CSRF_ENABLED = True
-
-    UPLOAD_FOLDER = os.getenv(
-        "UPLOAD_FOLDER",
-        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "uploads")),
-    )
-    MAX_CV_BYTES = 5 * 1024 * 1024
-    MAX_CONTENT_LENGTH = 16 * 1024 * 1024

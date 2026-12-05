@@ -34,14 +34,10 @@
         {% if session.get('user_id') %}
           {% if session.get('role') == 'student' %}
             <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
-            {% if has_endpoint('search.index') %}<a href="{{ url_for('search.index') }}">Explore</a>{% elif has_endpoint('application.browse_open') %}<a href="{{ url_for('application.browse_open') }}">Explore</a>{% endif %}
-            {% if has_endpoint('application.history') %}<a href="{{ url_for('application.history') }}">Applications</a>{% endif %}
-            {% if has_endpoint('cv.upload_cv') %}<a href="{{ url_for('cv.upload_cv') }}">My CV</a>{% endif %}
+            {% if has_endpoint('search.search') %}<a href="{{ url_for('search.search') }}">Explore</a>{% endif %}
             <a href="{{ url_for('student.show_profile') }}">Profile</a>
           {% else %}
             <a href="{{ url_for('main.home') }}">Home</a>
-            {% if session.get('role') == 'employer' and has_endpoint('employer_profile.show_profile') %}<a href="{{ url_for('employer_profile.show_profile') }}">Organization</a>{% endif %}
-            {% if session.get('role') == 'employer' and has_endpoint('opportunity.listing_manager') %}<a href="{{ url_for('opportunity.listing_manager') }}">My listings</a>{% endif %}
           {% endif %}
           <form class="logout-form" method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

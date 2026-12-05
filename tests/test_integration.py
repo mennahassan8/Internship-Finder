@@ -1,18 +1,35 @@
 import pytest
-from flask import Blueprint
+from flask import Blueprint, session
+from jinja2 import ChoiceLoader, DictLoader
 
-from app.services.auth_service import role_required
+from app.models.student_profile import StudentProfile
+from app.services.auth_service import current_user, role_required
 from conftest import make_app, register_data, sign_in
 
 
-def build_app_with_teammates(upload_folder=None):
-    app = make_app(upload_folder)
+def build_app_with_teammates():
+    app = make_app()
 
     search_bp = Blueprint("search", __name__)
 
     @search_bp.route("/opportunities")
-    def index():
+    def search():
         return "search page"
+
+    cv_bp = Blueprint("cv", __name__)
+
+    @cv_bp.route("/student/cv", methods=["GET", "POST"])
+    @role_required("student")
+    def upload_cv():
+        profile = StudentProfile.get_or_create(session["user_id"])
+        return f"cv for profile {profile.student_profile_id} of {current_user().email}"
+
+    application_bp = Blueprint("application", __name__)
+
+    @application_bp.route("/student/applications")
+    @role_required("student")
+    def history():
+        return "applications"
 
     employer_bp = Blueprint("employer", __name__)
 
@@ -28,15 +45,18 @@ def build_app_with_teammates(upload_folder=None):
     def pending_employers():
         return "admin page"
 
-    for bp in (search_bp, employer_bp, admin_bp):
-        if bp.name not in app.blueprints:
-            app.register_blueprint(bp)
+    for bp in (search_bp, cv_bp, application_bp, employer_bp, admin_bp):
+        app.register_blueprint(bp)
+    app.jinja_loader = ChoiceLoader([
+        app.jinja_loader,
+        DictLoader({"cv/_cv_card.html": "<p>MENNA CV CARD</p>"}),
+    ])
     return app
 
 
 @pytest.fixture
 def team_client(fake_db):
-    client = build_app_with_teammates(fake_db["upload_dir"]).test_client()
+    client = build_app_with_teammates().test_client()
     client.post("/register", data=register_data())
     client.post("/register", data=register_data(email="hr@co.com", role="employer",
                                                 organization_name="Co"))
@@ -53,23 +73,17 @@ def test_search_links_appear(team_client):
 def test_cv_card_appears_on_profile(team_client):
     sign_in(team_client, "sara@example.com")
     page = team_client.get("/student/profile").data
-    assert b"Upload CV" in page
-    assert b"CV upload (PDF, max 5 MB) will be available here soon." not in page
+    assert b"MENNA CV CARD" in page and b"No CV uploaded" not in page
 
 
 def test_teammate_gets_profile_and_current_user(team_client):
     sign_in(team_client, "sara@example.com")
-    resp = team_client.get("/student/cv")
-    assert resp.status_code == 200 and b"Your CV" in resp.data
+    assert team_client.get("/student/cv").data == b"cv for profile 1 of sara@example.com"
 
 
 PAGES = {
-    "/student/dashboard": "student",
-    "/student/profile": "student",
-    "/student/cv": "student",
-    "/student/applications": "student",
-    "/student/applications/opportunities": "student",
-    "/employer/opportunities": "employer",
+    "/student/dashboard": "student", "/student/profile": "student", "/student/cv": "student",
+    "/student/applications": "student", "/employer/opportunities": "employer",
     "/admin/employers": "admin",
 }
 

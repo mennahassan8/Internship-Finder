@@ -63,7 +63,7 @@ profile.student_profile_id      # use this for cvs / applications foreign keys
 | `student.show_profile` / `student.save_profile` | `/student/profile` |
 
 The navigation bar and pages turn on links automatically when these endpoints exist:
-- `search.index` (Nehal) – "Explore" link, landing search box, "Browse opportunities" button
+- `search.search` (Nehal) – "Explore" link, landing search box, "Browse opportunities" button
 - `application.history` (Menna) – "View all" on the student dashboard
 - `cv.upload_cv` (Menna) – hides the "No CV uploaded" placeholder on the profile page
 

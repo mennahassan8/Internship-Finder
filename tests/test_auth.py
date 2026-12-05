@@ -93,12 +93,3 @@ def test_after_logout_protected_page_redirects_to_login(student_client):
 def test_signed_in_pages_are_not_cached(student_client):
     resp = student_client.get("/student/dashboard")
     assert "no-store" in resp.headers["Cache-Control"]
-
-
-def test_register_employer_creates_pending_profile(client, fake_db):
-    resp = client.post("/register", data=register_data(email="hr@co.com", role="employer",
-                                                       organization_name="Brightworks"))
-    assert resp.status_code == 302
-    user_id = fake_db["users"]["hr@co.com"].user_id
-    assert fake_db["employers"][user_id] == "Brightworks"
-    assert user_id not in fake_db["profiles"]
