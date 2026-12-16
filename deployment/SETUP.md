@@ -16,8 +16,12 @@
    ```
    Get-Content src\database\schema.sql | mysql -u root -p
    Get-Content src\database\seed.sql | mysql -u root -p
+   Get-Content src\database\seed_employer.sql | mysql -u root -p
+   Get-Content src\database\seed_cv_applications.sql | mysql -u root -p
    ```
-   (Or open both files in MySQL Workbench and run them in that order.)
+   (Or open the four files in MySQL Workbench and run them in that order.)
+   If `mysql` is not recognized, first run:
+   `$env:PATH += ";C:\Program Files\MySQL\MySQL Server 8.0\bin"`
 
    Demo accounts (password for all: `Password123`):
    | Email | Role |
@@ -31,6 +35,12 @@
 6. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
 7. Run the app:
    ```
-   python src/run.py
+   python src\run.py
    ```
    Open http://127.0.0.1:5000
+8. Run the tests:
+   ```
+   pytest
+   ```
+
+To run everything with Docker instead, see [DOCKER.md](DOCKER.md).
