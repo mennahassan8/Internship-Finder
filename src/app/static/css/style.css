@@ -223,3 +223,34 @@ a:hover { text-decoration: underline; }
 @media (max-width: 720px) {
   .notif-item { flex-direction: column; }
 }
+
+.btn-danger { background: #b4232f; }
+.btn-danger:hover { background: #8f1c25; }
+.admin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
+.admin-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.admin-card-head h2 { font-size: 1.15rem; margin: 0; }
+.admin-details { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 0 0 12px; font-size: .92rem; }
+.admin-details dt { color: var(--muted); font-weight: 600; }
+.admin-details dd { margin: 0; word-break: break-word; }
+.admin-description { color: #475569; font-size: .92rem; line-height: 1.6; margin: 0 0 14px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.admin-actions form { margin: 0; }
+.admin-actions .btn { margin: 0; }
+.admin-reject { display: flex; gap: 8px; flex: 1 1 240px; min-width: 0; }
+.admin-reject input { min-width: 0; }
+.admin-reject input, .admin-search input { flex: 1; padding: 11px 12px; border: 1px solid #d5dde6; border-radius: 10px; font: inherit; }
+.admin-search { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.admin-search .btn { margin: 0; }
+.table-card { padding: 0; overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.admin-table th { color: var(--muted); font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; background: var(--bg); }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table form { margin: 0; }
+.audit-list { list-style: none; margin: 0; padding: 0; }
+.audit-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.audit-list li:first-child { border-top: none; }
+.audit-meta { color: var(--muted); font-size: .85rem; }
+@media (max-width: 720px) {
+  .admin-table th:nth-child(2), .admin-table td:nth-child(2) { display: none; }
+}

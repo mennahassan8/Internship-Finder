@@ -38,6 +38,9 @@
             {% if has_endpoint('application.history') %}<a href="{{ url_for('application.history') }}">Applications</a>{% endif %}
             {% if has_endpoint('cv.upload_cv') %}<a href="{{ url_for('cv.upload_cv') }}">My CV</a>{% endif %}
             <a href="{{ url_for('student.show_profile') }}">Profile</a>
+          {% elif session.get('role') == 'admin' %}
+            <a href="{{ url_for('employer_approval.pending_employers') }}">Pending employers</a>
+            <a href="{{ url_for('account_admin.list_accounts') }}">Accounts</a>
           {% else %}
             <a href="{{ url_for('main.home') }}">Home</a>
             {% if session.get('role') == 'employer' and has_endpoint('employer_profile.show_profile') %}<a href="{{ url_for('employer_profile.show_profile') }}">Organization</a>{% endif %}

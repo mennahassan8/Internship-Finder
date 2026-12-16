@@ -163,6 +163,31 @@ class EmployerProfile:
         return new_id
 
     @staticmethod
+    def list_pending():
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "SELECT ep.*, u.full_name AS contact_name, u.email AS account_email "
+                "FROM employer_profiles ep JOIN users u ON u.user_id = ep.user_id "
+                "WHERE ep.verification_status = 'pending' "
+                "ORDER BY ep.created_at, ep.employer_profile_id"
+            )
+            return cur.fetchall()
+
+    @staticmethod
+    def set_verification(employer_profile_id, status):
+        if status not in VERIFICATION_LABELS:
+            raise ValueError(status)
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "UPDATE employer_profiles SET verification_status = %s "
+                "WHERE employer_profile_id = %s",
+                (status, employer_profile_id),
+            )
+        db.commit()
+
+    @staticmethod
     def create_pending(user_id, organization_name):
         """Hook for registration: start an employer with a pending profile."""
         return EmployerProfile.create(user_id, organization_name)

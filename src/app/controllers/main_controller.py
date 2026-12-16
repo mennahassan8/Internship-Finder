@@ -16,4 +16,6 @@ def landing():
 def home():
     if session.get("role") == "student":
         return redirect(url_for("student.dashboard"))
+    if session.get("role") == "admin":
+        return redirect(url_for("employer_approval.pending_employers"))
     return render_template("main/home.html")

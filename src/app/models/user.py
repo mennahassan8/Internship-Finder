@@ -7,6 +7,7 @@ from ..db import get_db
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROLES = ("student", "employer")
 MIN_PASSWORD_LENGTH = 8
+ACCOUNT_STATUSES = ("active", "suspended")
 
 
 class User:
@@ -78,6 +79,31 @@ class User:
             cur.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
             row = cur.fetchone()
         return User(**row) if row else None
+
+    @staticmethod
+    def list_accounts(search=""):
+        db = get_db()
+        sql = ("SELECT user_id, full_name, email, role, account_status, created_at "
+               "FROM users")
+        params = ()
+        if search:
+            sql += " WHERE full_name LIKE %s OR email LIKE %s"
+            like = f"%{search}%"
+            params = (like, like)
+        sql += " ORDER BY FIELD(role, 'admin', 'employer', 'student'), full_name"
+        with db.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.fetchall()
+
+    @staticmethod
+    def set_status(user_id, status):
+        if status not in ACCOUNT_STATUSES:
+            raise ValueError(status)
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute("UPDATE users SET account_status = %s WHERE user_id = %s",
+                        (status, user_id))
+        db.commit()
 
     @staticmethod
     def update_full_name(user_id, full_name):
