@@ -1,7 +1,9 @@
+import pymysql
 from flask import Flask, render_template, session
 
 from .config import Config
 from .db import close_db
+from .models.notification import Notification
 from .services.auth_service import check_csrf, csrf_token, load_current_user
 
 
@@ -18,6 +20,7 @@ def create_app(config_class=Config):
     from .controllers.cv_controller import cv_bp
     from .controllers.application_controller import application_bp
     from .controllers.search_controller import search_bp
+    from .controllers.notification_controller import notification_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -27,6 +30,7 @@ def create_app(config_class=Config):
     app.register_blueprint(cv_bp)
     app.register_blueprint(application_bp)
     app.register_blueprint(search_bp)
+    app.register_blueprint(notification_bp)
 
     app.before_request(check_csrf)
     app.before_request(load_current_user)
@@ -58,6 +62,17 @@ def create_app(config_class=Config):
     def template_helpers():
         def has_endpoint(name):
             return name in app.view_functions
-        return {"has_endpoint": has_endpoint, "csrf_token": csrf_token}
+
+        def unread_notifications():
+            user_id = session.get("user_id")
+            if not user_id:
+                return 0
+            try:
+                return Notification.unread_count(user_id)
+            except pymysql.MySQLError:
+                return 0
+
+        return {"has_endpoint": has_endpoint, "csrf_token": csrf_token,
+                "unread_notifications": unread_notifications}
 
     return app

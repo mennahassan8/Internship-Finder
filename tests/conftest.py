@@ -13,6 +13,7 @@ from app.models.application import Application, DuplicateApplicationError
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
+from app.models.notification import Notification
 from app.models.opportunity import Opportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
@@ -28,6 +29,7 @@ def fake_db(monkeypatch):
             "applications": {},
             "history": {},
             "employers": {},
+            "notifications": {},
             "upload_dir": upload_dir,
         }
 
@@ -261,6 +263,43 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Application, "find_detail_for_student", staticmethod(app_detail_for_student))
         monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
         monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
+
+        def notif_create(user_id, notification_type, message):
+            nid = len(db["notifications"]) + 1
+            db["notifications"][nid] = Notification(
+                nid, user_id, message, notification_type,
+                datetime(2026, 12, 1, 9, 0, nid % 60), None,
+            )
+            return nid
+
+        def notif_list(user_id):
+            mine = [n for n in db["notifications"].values() if n.user_id == user_id]
+            return sorted(mine, key=lambda n: (n.read_at is None, n.created_at), reverse=True)
+
+        def notif_unread(user_id):
+            return sum(1 for n in notif_list(user_id) if n.read_at is None)
+
+        def notif_find(notification_id, user_id):
+            note = db["notifications"].get(notification_id)
+            return note if note and note.user_id == user_id else None
+
+        def notif_mark(notification_id, user_id):
+            note = notif_find(notification_id, user_id)
+            if note and note.read_at is None:
+                note.read_at = datetime(2026, 12, 2, 10, 0)
+
+        def notif_mark_all(user_id):
+            unread = [n for n in notif_list(user_id) if n.read_at is None]
+            for note in unread:
+                note.read_at = datetime(2026, 12, 2, 10, 0)
+            return len(unread)
+
+        monkeypatch.setattr(Notification, "create", staticmethod(notif_create))
+        monkeypatch.setattr(Notification, "list_for_user", staticmethod(notif_list))
+        monkeypatch.setattr(Notification, "unread_count", staticmethod(notif_unread))
+        monkeypatch.setattr(Notification, "find_for_user", staticmethod(notif_find))
+        monkeypatch.setattr(Notification, "mark_read", staticmethod(notif_mark))
+        monkeypatch.setattr(Notification, "mark_all_read", staticmethod(notif_mark_all))
 
         yield db
 
