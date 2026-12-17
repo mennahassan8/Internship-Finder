@@ -65,6 +65,37 @@ class Application:
         return new_status in ALLOWED_TRANSITIONS.get(old_status, ())
 
     @staticmethod
+    def change_status(application_id, new_status, changed_by, change_note=None):
+        """Atomically transition application status and append a history row."""
+        app = Application.find_by_id(application_id)
+        if app is None:
+            raise ValueError("Application not found.")
+        old_status = app.current_status
+        if not Application.is_transition_allowed(old_status, new_status):
+            raise ValueError("Invalid application status transition.")
+
+        db = get_db()
+        try:
+            with db.cursor() as cur:
+                cur.execute(
+                    "UPDATE applications SET current_status = %s WHERE application_id = %s",
+                    (new_status, application_id),
+                )
+                ApplicationStatusHistory.add(
+                    application_id=application_id,
+                    old_status=old_status,
+                    new_status=new_status,
+                    changed_by=changed_by,
+                    change_note=change_note or None,
+                    commit=False,
+                )
+            db.commit()
+            return old_status, new_status
+        except Exception:
+            db.rollback()
+            raise
+
+    @staticmethod
     def validate_submission(opportunity, student_profile, active_cv,
                             cover_message, confirm_eligibility, full_name):
         """Enforce FR-19 business rules before creating an application."""
@@ -242,17 +273,10 @@ class Application:
 
     @staticmethod
     def _safe_interviews(application_id):
-        """Return interview rows when the interviews table exists, else []."""
-        db = get_db()
+        """Return Interview objects when the interviews table exists, else []."""
+        from .interview import Interview
         try:
-            with db.cursor() as cur:
-                cur.execute(
-                    "SELECT interview_id, scheduled_at, mode, meeting_details, status "
-                    "FROM interviews WHERE application_id = %s "
-                    "ORDER BY scheduled_at DESC",
-                    (application_id,),
-                )
-                return cur.fetchall()
+            return Interview.list_by_application(application_id)
         except pymysql.err.ProgrammingError:
             return []
 
@@ -382,6 +406,7 @@ class Application:
             "application": application,
             "opportunity": opportunity,
             "student_name": student_name,
+            "student_user_id": student_profile.user_id if student_profile else None,
             "student_profile": student_profile,
             "cv": cv,
             "history": ApplicationStatusHistory.list_by_application(application.application_id),
