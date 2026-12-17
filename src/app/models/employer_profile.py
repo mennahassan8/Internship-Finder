@@ -1,25 +1,32 @@
 ﻿from ..db import get_db
-from ..utils.validators import (
-    EMAIL_MAX, SIZE_OPTIONS,
-    clean_text, validate_organization_profile,
+from ..utils.constants import (
+    CITY_MAX, CONTACT_PHONE_FIELD_MAX, COUNTRY_MAX, EMAIL_MAX, INDUSTRY_MAX,
+    LOCATION_MAX, ORG_DESC_MAX, ORG_NAME_MAX, ORG_SIZE_FIELD_MAX,
+    ORG_TYPE_FIELD_MAX, SIZE_OPTIONS, WEBSITE_MAX,
 )
+from ..utils.validators import validate_organization_profile, validate_url
 
 # Keep legacy names used by templates/tests where possible
 TEXT_LIMITS = {
-    "organization_name": 100,
-    "description": 1000,
-    "industry": 60,
-    "location": 100,
+    "organization_name": ORG_NAME_MAX,
+    "description": ORG_DESC_MAX,
+    "industry": INDUSTRY_MAX,
+    "city": CITY_MAX,
+    "country": COUNTRY_MAX,
+    "location": LOCATION_MAX,
     "contact_email": EMAIL_MAX,
-    "contact_phone": 40,
-    "website": 255,
-    "organization_size": 30,
+    "contact_phone": CONTACT_PHONE_FIELD_MAX,
+    "website": WEBSITE_MAX,
+    "organization_size": ORG_SIZE_FIELD_MAX,
+    "organization_type": ORG_TYPE_FIELD_MAX,
 }
 REQUIRED_FIELDS = {
     "organization_name": "Organization name",
     "description": "Description",
     "industry": "Industry",
-    "location": "Location",
+    "city": "City",
+    "country": "Country",
+    "organization_type": "Organization type",
     "contact_email": "Contact email",
 }
 FIELD_LABELS = {
@@ -41,7 +48,6 @@ VERIFICATION_BADGES = {
 
 
 def _is_valid_website(value):
-    from ..utils.validators import validate_url
     _, err = validate_url(value, required=False)
     return err is None
 
@@ -51,7 +57,10 @@ class EmployerProfile:
                  description=None, industry=None, location=None,
                  contact_email=None, contact_phone=None,
                  website=None, organization_size=None,
-                 verification_status="pending", created_at=None, updated_at=None):
+                 verification_status="pending", created_at=None, updated_at=None,
+                 city=None, country=None, organization_type=None):
+        # New columns are last so positional construction in tests/teammate code
+        # keeps working with older rows.
         self.employer_profile_id = employer_profile_id
         self.user_id = user_id
         self.organization_name = organization_name
@@ -65,6 +74,9 @@ class EmployerProfile:
         self.verification_status = verification_status
         self.created_at = created_at
         self.updated_at = updated_at
+        self.city = city
+        self.country = country
+        self.organization_type = organization_type
 
     def is_approved(self):
         return self.verification_status == "approved"
@@ -88,6 +100,9 @@ class EmployerProfile:
             "description": self.description,
             "industry": self.industry,
             "location": self.location,
+            "city": self.city,
+            "country": self.country,
+            "organization_type": self.organization_type,
             "website": self.website,
             "organization_size": self.organization_size,
             "contact_email": self.contact_email,
@@ -95,18 +110,19 @@ class EmployerProfile:
         }
 
     @staticmethod
-    def clean(data):
-        cleaned, errors = validate_organization_profile(data)
-        # store optional empties as None
-        for key in ("description", "industry", "location", "contact_email",
-                    "contact_phone", "website", "organization_size"):
+    def clean(data, *, legacy=None):
+        cleaned, errors = validate_organization_profile(data, legacy=legacy)
+        # store optional empties as None (form-only keys are left untouched)
+        for key in ("description", "industry", "location", "city", "country",
+                    "organization_type", "contact_email", "contact_phone",
+                    "website", "organization_size"):
             if cleaned.get(key) == "":
                 cleaned[key] = None
         return cleaned, errors
 
     @staticmethod
-    def validate(data):
-        _, errors = EmployerProfile.clean(data)
+    def validate(data, *, legacy=None):
+        _, errors = EmployerProfile.clean(data, legacy=legacy)
         return errors
 
     @staticmethod
@@ -131,16 +147,18 @@ class EmployerProfile:
     @staticmethod
     def create(user_id, organization_name, description=None, industry=None,
                location=None, contact_email=None, contact_phone=None,
-               website=None, organization_size=None):
+               website=None, organization_size=None, city=None, country=None,
+               organization_type=None):
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
                 "INSERT INTO employer_profiles (user_id, organization_name, description, "
                 "industry, location, contact_email, contact_phone, website, "
-                "organization_size) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "organization_size, city, country, organization_type) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (user_id, organization_name, description, industry, location,
-                 contact_email, contact_phone, website, organization_size),
+                 contact_email, contact_phone, website, organization_size,
+                 city, country, organization_type),
             )
             new_id = cur.lastrowid
         db.commit()
@@ -153,7 +171,8 @@ class EmployerProfile:
 
     @staticmethod
     def update(user_id, organization_name, description, industry, location,
-               contact_email, contact_phone, website, organization_size):
+               contact_email, contact_phone, website, organization_size,
+               city=None, country=None, organization_type=None):
         # verification_status is deliberately not updated: editing a profile
         # must never change approval.
         db = get_db()
@@ -161,8 +180,10 @@ class EmployerProfile:
             cur.execute(
                 "UPDATE employer_profiles SET organization_name = %s, description = %s, "
                 "industry = %s, location = %s, contact_email = %s, contact_phone = %s, "
-                "website = %s, organization_size = %s WHERE user_id = %s",
+                "website = %s, organization_size = %s, city = %s, country = %s, "
+                "organization_type = %s WHERE user_id = %s",
                 (organization_name, description, industry, location, contact_email,
-                 contact_phone, website, organization_size, user_id),
+                 contact_phone, website, organization_size, city, country,
+                 organization_type, user_id),
             )
         db.commit()

@@ -2,7 +2,7 @@
 {% block title %}Organization profile{% endblock %}
 {% block page_class %}employer-page{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-17') }}">
 
 <p class="eyebrow">Employer profile</p>
 <h1 class="page-title">Organization profile</h1>
@@ -12,6 +12,9 @@
 {% if profile %}
   <div class="employer-status-line">
     <span class="badge {{ profile.verification_badge_class() }}">{{ profile.verification_label() }}</span>
+    {% if profile.organization_type %}
+      <span class="badge badge-neutral">{{ profile.organization_type }}</span>
+    {% endif %}
     <span class="page-subtitle employer-status-note">
       {% if profile.verification_status == 'approved' %}
         Your organization can publish listings.
@@ -24,7 +27,7 @@
   </div>
 {% endif %}
 
-{% macro text_field(name, label, placeholder='', required=False, maxlength=100, minlength=0, type='text', pattern='', title_attr='') %}
+{% macro text_field(name, label, placeholder='', required=False, maxlength=100, minlength=0, type='text', pattern='', title_attr='', hint='') %}
   <div class="field">
     <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
     <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
@@ -35,18 +38,7 @@
            {% if title_attr %}title="{{ title_attr }}"{% endif %}
            {% if required %}required{% endif %}
            {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
-    {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
-  </div>
-{% endmacro %}
-
-{% macro area_field(name, label, placeholder='', required=False, maxlength=5000, minlength=0) %}
-  <div class="field">
-    <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
-    <textarea id="{{ name }}" name="{{ name }}" rows="5" placeholder="{{ placeholder }}"
-              maxlength="{{ maxlength }}"{% if minlength %} minlength="{{ minlength }}"{% endif %}
-              class="{{ 'invalid' if errors.get(name) }}"
-              {% if required %}required{% endif %}
-              {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>{{ form.get(name, '') }}</textarea>
+    {% if hint %}<p class="field-hint">{{ hint }}</p>{% endif %}
     {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
   </div>
 {% endmacro %}
@@ -56,28 +48,83 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     {{ text_field('organization_name', 'Organization name', 'Northstar Labs',
-                  required=True, maxlength=100, minlength=2,
-                  title_attr='2-100 characters and must include at least one letter.') }}
-    {{ text_field('industry', 'Industry', 'Technology',
-                  required=True, maxlength=60, minlength=2,
-                  title_attr='2-60 characters and must include at least one letter.') }}
-    {{ text_field('location', 'Location', 'Cairo, Egypt',
-                  required=True, maxlength=100, minlength=2,
-                  title_attr='2-100 characters and must include at least one letter.') }}
+                  required=True, maxlength=validation.ORG_NAME_MAX, minlength=validation.ORG_NAME_MIN,
+                  title_attr=validation.ORG_NAME_MIN ~ '-' ~ validation.ORG_NAME_MAX ~ ' characters with more letters than numbers.',
+                  hint='Use more letters than numbers (for example 3M Egypt).') }}
+
+    <div class="field-row">
+      <div class="field">
+        <label for="industry">Industry <span class="req">*</span></label>
+        <select id="industry" name="industry" data-industry-select
+                class="{{ 'invalid' if errors.get('industry') }}"
+                {% if errors.get('industry') %}aria-invalid="true" aria-describedby="industry-error"{% endif %}>
+          <option value="">Select an industry</option>
+          {% for option in industry_options %}
+            <option value="{{ option }}" {{ 'selected' if form.get('industry') == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('industry') %}<p class="field-error" id="industry-error">{{ errors['industry'] }}</p>{% endif %}
+      </div>
+
+      <div class="field" data-industry-custom-field
+           {% if form.get('industry') != industry_other %}hidden{% endif %}>
+        <label for="industry_custom">Enter your industry (Other)</label>
+        <input id="industry_custom" name="industry_custom" type="text"
+               maxlength="60" minlength="2" placeholder="e.g. Educational technology"
+               value="{{ form.get('industry_custom', '') }}"
+               class="{{ 'invalid' if errors.get('industry') }}">
+        <p class="field-hint">Only if you chose {{ industry_other }}.</p>
+      </div>
+    </div>
+
+    <div class="field-row">
+      {{ text_field('city', 'City', 'Cairo', required=True, maxlength=validation.CITY_MAX, minlength=validation.CITY_MIN,
+                    title_attr=validation.CITY_MIN ~ '-' ~ validation.CITY_MAX ~ ' letters, spaces, hyphens, apostrophes or dots (no numbers).') }}
+      <div class="field">
+        <label for="country">Country <span class="req">*</span></label>
+        <select id="country" name="country" required
+                class="{{ 'invalid' if errors.get('country') }}"
+                {% if errors.get('country') %}aria-invalid="true" aria-describedby="country-error"{% endif %}>
+          <option value="">Select a country</option>
+          {% if legacy_country %}
+            <option value="{{ legacy_country }}" selected>{{ legacy_country }} (current value)</option>
+          {% endif %}
+          {% for option in countries %}
+            <option value="{{ option }}" {{ 'selected' if form.get('country') == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('country') %}<p class="field-error" id="country-error">{{ errors['country'] }}</p>{% endif %}
+      </div>
+    </div>
+    <p class="field-hint">Location is saved as “City, Country” so search and listing pages keep working.</p>
+
+    <div class="field">
+      <label for="organization_type">Organization type <span class="req">*</span></label>
+      <select id="organization_type" name="organization_type" required
+              class="{{ 'invalid' if errors.get('organization_type') }}"
+              {% if errors.get('organization_type') %}aria-invalid="true" aria-describedby="organization_type-error"{% endif %}>
+        <option value="">Select organization type</option>
+        {% for option in organization_types %}
+          <option value="{{ option }}" {{ 'selected' if form.get('organization_type') == option }}>{{ option }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('organization_type') %}<p class="field-error" id="organization_type-error">{{ errors['organization_type'] }}</p>{% endif %}
+    </div>
 
     <div class="field-row">
       {{ text_field('contact_email', 'Contact email', 'hr@example.com',
-                    required=True, maxlength=120, type='email',
-                    title_attr='Enter a valid work email address (for example name@example.com).') }}
+                    required=True, maxlength=validation.EMAIL_MAX, type='email',
+                    title_attr='Enter a valid work email with letters before the @.') }}
       {{ text_field('contact_phone', 'Contact phone', '+20 100 000 0000',
-                    maxlength=40, type='tel',
-                    pattern='[+0-9()\-\s]{7,25}',
+                    maxlength=validation.CONTACT_PHONE_FIELD_MAX, type='tel',
+                    pattern='{{ validation.PHONE_HTML_PATTERN }}',
                     title_attr='7-15 digits. You may use +, spaces, hyphens, or parentheses.') }}
     </div>
 
     {{ text_field('website', 'Website (optional)', 'https://example.com',
-                  maxlength=255, type='url',
-                  title_attr='Use a full http:// or https:// URL.') }}
+                  maxlength=validation.WEBSITE_MAX, type='url',
+                  title_attr='A bare domain is accepted and saved as https://.',
+                  hint='For example brightworks.com becomes https://brightworks.com.') }}
 
     <div class="field">
       <label for="organization_size">Organization size (optional)</label>
@@ -92,11 +139,36 @@
       {% if errors.get('organization_size') %}<p class="field-error" id="organization_size-error">{{ errors['organization_size'] }}</p>{% endif %}
     </div>
 
-    {{ area_field('description', 'About the organization',
-                  'Describe your organization, mission, and what students can expect.',
-                  required=True, maxlength=1000, minlength=20) }}
+    <div class="field">
+      <label for="description">About the organization <span class="req">*</span></label>
+      <textarea id="description" name="description" rows="6" minlength="{{ validation.ORG_DESC_MIN }}" maxlength="{{ validation.ORG_DESC_MAX }}"
+                placeholder="Describe what your organization does, its services or products, and what students can expect."
+                class="{{ 'invalid' if errors.get('description') }}"
+                {% if errors.get('description') %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ form.get('description', '') }}</textarea>
+      <p class="field-hint">At least {{ validation.ORG_DESC_MIN }} characters and {{ validation.ORG_DESC_MIN_WORDS }} words. Mention your industry and what your team does.</p>
+      {% if errors.get('description') %}<p class="field-error" id="description-error">{{ errors['description'] }}</p>{% endif %}
+    </div>
 
     <button class="btn" type="submit">Save changes</button>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const select = document.querySelector('[data-industry-select]');
+    const customField = document.querySelector('[data-industry-custom-field]');
+    const custom = customField && customField.querySelector('input');
+    if (!select || !customField || !custom) return;
+    function sync() {
+      const isOther = select.value === '{{ industry_other }}';
+      customField.hidden = !isOther;
+      custom.required = isOther;
+      custom.placeholder = isOther ? 'Enter your industry' : 'Only if you chose {{ industry_other }}';
+    }
+    select.addEventListener('change', sync);
+    sync();
+  })();
+</script>
 {% endblock %}
