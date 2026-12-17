@@ -11,7 +11,7 @@ Registration code belongs to Rozina. Round 2 only touches the name, email and pa
 
 1. **Server-side (authoritative):** `src/app/utils/validators.py` normalizes and validates every field and returns cleaned values plus field-level errors. Controllers whitelist known form fields; forged keys such as `status`, `employer_id`, `verification_status`, `employer_profile_id` are ignored. Invalid submissions return HTTP 400, preserve cleaned entered values, and save nothing.
 2. **Client-side (usability):** HTML5 constraints in the existing Jinja templates (`required`, `maxlength`/`minlength`, `type=email/tel/url/date`, `pattern`, `<select>`). Numeric limits and HTML patterns are injected from `src/app/utils/constants.py` through the app context processor, so server and UI cannot drift.
-3. **Database/model consistency:** model limits use the same constants. Existing column names and human-readable text are unchanged; new Round 2 columns are nullable and backfilled (see `src/database/migrations/003_employer_profile_city_country_type.sql`).
+3. **Database/model consistency:** model limits use the same constants. Existing column names and human-readable text are unchanged; new Round 2 columns are nullable and backfilled (see `src/database/migrations/003_employer_profile_city_country_type.sql`). On an existing DB, run migration `003` **before** `seed_employer.sql`; otherwise the seed fails with `Unknown column 'city' in 'field list'`.
 
 Common rules: trim/collapse whitespace, NFC normalize, reject control characters, plain text only (no `<`/`>`), parameterized SQL only, and server-side ownership checks. Values are preserved on error; nothing is saved on invalid submit.
 

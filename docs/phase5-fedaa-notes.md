@@ -60,7 +60,7 @@
 - No browser automation, no live DB integrity/CHECK enforcement, and no deployment configuration was validated.
 
 ### Manual checklist (to run before PR)
-1. Start MySQL 8 and run `schema.sql`, `seed.sql`, `seed_employer.sql`; then run migration `003` on an existing DB and confirm it is safe twice.
+1. Start MySQL 8. On a fresh DB run `schema.sql` first; on an existing DB run migration `003` **before** `seed_employer.sql` (otherwise the seed fails with `Unknown column 'city' in 'field list'`). Then run `seed.sql`, `seed_employer.sql`, and rerun migration `003` to confirm it is safe twice.
 2. Register a student and an employer with `StrongPass123!`: confirm both get the same name/email/password errors, email is stored lowercase, password is not re-rendered, and the eye toggle shows/hides with correct `aria-label`/`aria-pressed`.
 3. Confirm a seeded account with `Password123` logs in; confirm a weak password is rejected only on registration, not login.
 4. Open `/employer/profile`: choose each industry, verify "Other (specify)" reveals the custom input and saves title-cased text; verify City/Country/Type dropdowns, legacy values stay selected, and `location` still reads `Cairo, Egypt`.
