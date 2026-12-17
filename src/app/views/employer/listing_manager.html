@@ -66,6 +66,9 @@
         <div class="listing-side">
           <span class="badge {{ listing.status_badge_class() }}">{{ listing.status_label() }}</span>
           <div class="listing-actions">
+            {% if listing.status != 'draft' and has_endpoint('applicant_review.list_applicants') %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('applicant_review.list_applicants', opportunity_id=listing.opportunity_id) }}">View applicants</a>
+            {% endif %}
             {% if listing.is_editable() %}
               <a class="btn btn-outline btn-sm"
                  href="{{ url_for('opportunity.edit_listing', opportunity_id=listing.opportunity_id) }}">Edit</a>

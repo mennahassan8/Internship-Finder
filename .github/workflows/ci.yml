@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest -v
+
+  docker:
+    name: Docker build and verify
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker compose build
+
+      - name: Start the app and database
+        run: docker compose up -d
+
+      - name: Verify the home page responds with 200
+        run: |
+          for attempt in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/ || true)
+            if [ "$code" = "200" ]; then
+              echo "Home page returned 200 after $attempt attempt(s)."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "The app did not respond with 200 (last status: $code)."
+          exit 1
+
+      - name: Verify the database is reachable
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/opportunities)
+          echo "Search page returned $code."
+          test "$code" = "200"
+
+      - name: Show logs if a check failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the containers
+        if: always()
+        run: docker compose down -v

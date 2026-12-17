@@ -4,6 +4,7 @@ from ..models.employer_profile import EmployerProfile
 from ..models.moderation_action import ACTION_LABELS, ModerationAction
 from ..services.auth_service import role_required
 from ..services.notification_service import notify
+from ..utils.validators import validate_admin_note
 
 employer_approval_bp = Blueprint("employer_approval", __name__, url_prefix="/admin/employers")
 
@@ -37,11 +38,16 @@ def decide(employer_profile_id, decision):
         flash(f"{profile.organization_name} was already {profile.verification_status}.", "error")
         return redirect(url_for("employer_approval.pending_employers"))
 
+    note, note_error = validate_admin_note(request.form.get("note", ""))
+    if note_error:
+        flash(note_error, "error")
+        return redirect(url_for("employer_approval.pending_employers"))
+
     status, action_type, notification_type, message = DECISIONS[decision]
     EmployerProfile.set_verification(employer_profile_id, status)
     ModerationAction.record(session["user_id"], action_type,
                             target_user_id=profile.user_id,
-                            action_note=request.form.get("note", ""))
+                            action_note=note)
     notify(profile.user_id, notification_type, message.format(name=profile.organization_name))
     flash(f"{profile.organization_name} was {status}.", "success")
     return redirect(url_for("employer_approval.pending_employers"))

@@ -29,7 +29,7 @@
           </form>
           <form method="post" action="{{ url_for('employer_approval.decide', employer_profile_id=emp.employer_profile_id, decision='reject') }}" class="admin-reject">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input name="note" maxlength="255" placeholder="Reason (optional)" aria-label="Rejection reason">
+            <input name="note" maxlength="{{ validation.ADMIN_NOTE_MAX }}" placeholder="Reason (optional)" aria-label="Rejection reason">
             <button type="submit" class="btn btn-danger">Reject</button>
           </form>
         </div>

@@ -3,6 +3,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from ..models.moderation_action import ACTION_LABELS, ModerationAction
 from ..models.user import User
 from ..services.auth_service import role_required
+from ..utils.validators import clean_search_query, validate_admin_note
 
 account_admin_bp = Blueprint("account_admin", __name__, url_prefix="/admin/accounts")
 
@@ -15,7 +16,7 @@ CHANGES = {
 @account_admin_bp.route("")
 @role_required("admin")
 def list_accounts():
-    search = request.args.get("q", "").strip()
+    search = clean_search_query(request.args.get("q", ""))
     accounts = User.list_accounts(search)
     history = ModerationAction.list_recent(("suspend", "reactivate"))
     return render_template("admin/accounts.html", accounts=accounts, search=search,
@@ -34,6 +35,11 @@ def change_status(user_id, change):
         flash("Administrator accounts cannot be suspended or reactivated here.", "error")
         return redirect(url_for("account_admin.list_accounts"))
 
+    note, note_error = validate_admin_note(request.form.get("note", ""))
+    if note_error:
+        flash(note_error, "error")
+        return redirect(url_for("account_admin.list_accounts"))
+
     new_status, action_type = CHANGES[change]
     if user.account_status == new_status:
         flash(f"{user.full_name} is already {new_status}.", "error")
@@ -41,6 +47,6 @@ def change_status(user_id, change):
 
     User.set_status(user_id, new_status)
     ModerationAction.record(session["user_id"], action_type, target_user_id=user_id,
-                            action_note=request.form.get("note", ""))
+                            action_note=note)
     flash(f"{user.full_name} is now {new_status}.", "success")
     return redirect(url_for("account_admin.list_accounts"))

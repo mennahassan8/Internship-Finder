@@ -41,6 +41,8 @@ EDITABLE_STATUSES = ("draft", "published")
 TITLE_LIMIT = TITLE_MAX
 LOCATION_LIMIT = OPP_LOCATION_MAX
 LONG_FIELD_LIMIT = OPP_DESC_MAX
+DEFAULT_SEARCH_LIMIT = 10
+MAX_SEARCH_LIMIT = 50
 
 OPPORTUNITY_COLUMNS = (
     "opportunity_id", "employer_profile_id", "title", "description", "type",
@@ -316,57 +318,6 @@ class Opportunity:
         ]
 
     @staticmethod
-    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest"):
-        """Filtered and sorted public opportunities feed for search."""
-        db = get_db()
-        sql = (
-            Opportunity._public_select()
-            + "WHERE o.status = 'published' "
-            "AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
-        )
-        params = []
-
-        q = _text(q)
-        opp_type = _text(opp_type)
-        location = _text(location)
-        skill = _text(skill)
-        deadline = _text(deadline)
-
-        if q:
-            sql += "AND (o.title LIKE %s OR o.required_skills LIKE %s OR ep.organization_name LIKE %s) "
-            like = f"%{q}%"
-            params.extend([like, like, like])
-        if opp_type:
-            sql += "AND o.type = %s "
-            params.append(opp_type)
-        if location:
-            sql += "AND (o.location LIKE %s OR (%s = 'Remote' AND o.remote_status = 'remote')) "
-            params.extend([f"%{location}%", location])
-        if skill:
-            sql += "AND o.required_skills LIKE %s "
-            params.append(f"%{skill}%")
-        if deadline:
-            sql += "AND o.deadline <= %s "
-            params.append(deadline)
-
-        order_by = SORT_MAP.get(sort, SORT_MAP["newest"])
-        sql += f"ORDER BY {order_by}"
-
-        with db.cursor() as cur:
-            cur.execute(sql, params)
-            rows = cur.fetchall()
-
-        return [
-            {
-                "opportunity": Opportunity(**{
-                    column: row[column] for column in OPPORTUNITY_COLUMNS
-                }),
-                "organization": Opportunity._organization_from_row(row),
-            }
-            for row in rows
-        ]
-
-    @staticmethod
     def find_public(opportunity_id):
         db = get_db()
         with db.cursor() as cur:
@@ -384,3 +335,54 @@ class Opportunity:
             }),
             "organization": Opportunity._organization_from_row(row),
         }
+
+    @staticmethod
+    def build_search_query(q="", opp_type="", location="", skill="", deadline="",
+                           sort="newest", employer="", limit=10, page=1):
+        sql = Opportunity._public_select() + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
+        params = []
+        if q:
+            if len(q) >= 3:
+                sql += "AND (MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) OR o.title LIKE %s OR ep.organization_name LIKE %s) "
+                params.extend([q, q + "%", q + "%"])
+            else:
+                sql += "AND (o.title LIKE %s OR ep.organization_name LIKE %s) "
+                params.extend([q + "%", q + "%"])
+        if employer:
+            sql += "AND ep.organization_name LIKE %s "
+            params.append(employer + "%")
+        if opp_type:
+            sql += "AND o.type = %s "
+            params.append(opp_type)
+        if location:
+            sql += "AND o.remote_status = 'remote' " if location.lower() == "remote" else "AND o.location LIKE %s "
+            if location.lower() != "remote": params.append(location + "%")
+        if skill:
+            sql += "AND MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) " if len(skill) >= 3 else "AND o.required_skills LIKE %s "
+            params.append(skill if len(skill) >= 3 else "%" + skill + "%")
+        if deadline:
+            sql += "AND o.deadline <= %s "
+            params.append(deadline)
+        if sort == "relevance" and q and len(q) >= 3:
+            sql += "ORDER BY MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) DESC, o.published_at DESC "
+            params.append(q)
+        else:
+            sql += "ORDER BY " + SORT_MAP.get(sort, SORT_MAP["newest"]) + " "
+        try: limit = max(1, min(int(limit), 50))
+        except (TypeError, ValueError): limit = 10
+        try: page = max(1, int(page))
+        except (TypeError, ValueError): page = 1
+        sql += "LIMIT %s OFFSET %s"
+        params.extend([limit, (page - 1) * limit])
+        return sql, params
+
+    @staticmethod
+    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest", employer="", limit=10, page=1):
+        db = get_db()
+        sql, params = Opportunity.build_search_query(q, opp_type, location, skill,
+                                                     deadline, sort, employer, limit, page)
+        with db.cursor() as cur:
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+        return [{"opportunity": Opportunity(**{c: row[c] for c in OPPORTUNITY_COLUMNS}),
+                 "organization": Opportunity._organization_from_row(row)} for row in rows]

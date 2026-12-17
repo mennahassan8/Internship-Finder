@@ -6,7 +6,7 @@
 <p class="page-subtitle">Suspended users cannot sign in. Their records stay stored for audit.</p>
 
 <form method="get" action="{{ url_for('account_admin.list_accounts') }}" class="admin-search">
-  <input name="q" value="{{ search }}" placeholder="Search by name or email" aria-label="Search accounts">
+  <input name="q" value="{{ search }}" maxlength="{{ validation.SEARCH_QUERY_MAX }}" placeholder="Search by name or email" aria-label="Search accounts">
   <button type="submit" class="btn">Search</button>
   {% if search %}<a href="{{ url_for('account_admin.list_accounts') }}" class="btn btn-outline">Clear</a>{% endif %}
 </form>

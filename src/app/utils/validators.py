@@ -36,6 +36,10 @@ from .constants import (
     SKILL_EARLY_GUARD_EXTRA, SKILL_MAX_LEN, SKILL_MIN, SKILLS_BY_CATEGORY,
     SKILLS_MAX_COUNT, SKILLS_MIN_COUNT, STOP_WORDS, TITLE_MAX, TITLE_MIN,
     TLD_MIN_LENGTH, WEBSITE_MAX,
+    EMAIL_DOMAIN_LABELS_MAX, EMAIL_DOMAIN_NAME_MIN, EMAIL_LOCAL_MAX, EMAIL_TLD_MAX,
+    ABOUT_MAX, ABOUT_MIN, ABOUT_MIN_WORDS, ADMIN_NOTE_MAX, GRAD_YEAR_YEARS_AHEAD,
+    GRAD_YEAR_YEARS_BACK, INSTITUTION_MAX, INSTITUTION_MIN, INTERESTS_MAX,
+    INTERESTS_MIN, SEARCH_QUERY_MAX, STUDENT_SKILLS_MAX_COUNT,
 )
 
 # ---------- regexes ----------
@@ -219,11 +223,22 @@ def validate_email(value, *, required=True, field_label="Email"):
         return email, f"Enter a valid {field_label.lower()} (for example name@example.com)."
     if not re.sub(r"[0-9._+\-]", "", local):
         return email, f"{field_label} must include letters before the @ (numbers alone are not allowed)."
+    if not local[0].isalpha():
+        return email, f"{field_label} must start with a letter (for example sara.ali@gmail.com)."
+    if len(local) > EMAIL_LOCAL_MAX:
+        return email, f"The part before the @ can be at most {EMAIL_LOCAL_MAX} characters."
+    if re.search(r"[._+\-]{2,}", local) or not local[-1].isalnum():
+        return email, f"{field_label} can't have two symbols in a row or end with a symbol before the @."
     labels = domain.split(".")
     if any((not lab) or lab.startswith("-") or lab.endswith("-") or len(lab) > DOMAIN_LABEL_MAX for lab in labels):
         return email, f"Enter a valid {field_label.lower()} (for example name@example.com)."
     if len(labels[-1]) < TLD_MIN_LENGTH or not labels[-1].isalpha():
         return email, f"Enter a valid {field_label.lower()} with a valid domain (e.g. .com)."
+    if len(labels[-1]) > EMAIL_TLD_MAX or len(labels) > EMAIL_DOMAIN_LABELS_MAX:
+        return email, f"Enter a valid {field_label.lower()} with a valid domain (e.g. .com)."
+    if not labels[0][0].isalpha() or len(labels[0]) < EMAIL_DOMAIN_NAME_MIN:
+        return email, (f"After the @ use a real provider or organization name "
+                       f"(for example gmail.com, company.com or university.edu.eg).")
     return email, None
 
 
@@ -926,6 +941,114 @@ def validate_location(value, *, required=True, field_label="Location"):
     return loc, None
 
 
+def validate_institution(value, *, field_label, required=True):
+    raw = value if isinstance(value, str) else ("" if value is None else str(value))
+    if has_control_chars_raw(raw):
+        return "", f"{field_label} contains invalid characters."
+    text = clean_text(raw)
+    if not text:
+        return "", f"{field_label} is required." if required else None
+    if len(text) < INSTITUTION_MIN:
+        return text, f"{field_label} must be at least {INSTITUTION_MIN} characters."
+    if len(text) > INSTITUTION_MAX:
+        return text, f"{field_label} must be at most {INSTITUTION_MAX} characters."
+    if not ORG_NAME_ALLOWED_RE.match(text):
+        return text, f"{field_label} may contain letters, numbers, spaces and & . , ' - ( ) only."
+    if letter_count(text) < 2 or letter_count(text) <= digit_count(text):
+        return text, f"{field_label} must contain more letters than numbers."
+    if _is_repeated_noise(text):
+        return text, f"{field_label} must contain real words, not repeated characters."
+    return text, None
+
+
+def graduation_year_range(today=None):
+    year = (today or date.today()).year
+    return year - GRAD_YEAR_YEARS_BACK, year + GRAD_YEAR_YEARS_AHEAD
+
+
+def validate_graduation_year(value, *, required=True, today=None):
+    text = clean_text(value)
+    if not text:
+        return None, "Graduation year is required." if required else None
+    low, high = graduation_year_range(today)
+    if not (len(text) == 4 and text.isdigit() and low <= int(text) <= high):
+        return None, f"Enter a year between {low} and {high}."
+    return int(text), None
+
+
+def validate_student_skills(value):
+    label = "Skills"
+    raw = value if isinstance(value, str) else ("" if value is None else str(value))
+    if has_control_chars_raw(raw):
+        return "", f"{label} contain invalid characters."
+    if not raw.strip():
+        return "", None
+    items = [clean_text(part) for part in raw.split(",")]
+    items = [item for item in items if item]
+    if len(items) > STUDENT_SKILLS_MAX_COUNT + SKILL_EARLY_GUARD_EXTRA:
+        return ", ".join(items), f"Add no more than {STUDENT_SKILLS_MAX_COUNT} skills."
+    known = {skill.casefold(): skill for skill in ALL_SKILLS}
+    result, seen = [], set()
+    for item in items:
+        if item.casefold() in known:
+            item = known[item.casefold()]
+        else:
+            item, err = _validate_custom_skill(item)
+            if err:
+                return raw.strip(), err
+        if item.casefold() not in seen:
+            seen.add(item.casefold())
+            result.append(item)
+    if len(result) > STUDENT_SKILLS_MAX_COUNT:
+        return ", ".join(result), f"Add no more than {STUDENT_SKILLS_MAX_COUNT} skills."
+    return ", ".join(result), None
+
+
+def validate_student_profile(data, *, today=None):
+    cleaned, errors = {}, {}
+    checks = {
+        "full_name": validate_full_name(_pick(data, "full_name")),
+        "university": validate_institution(_pick(data, "university"), field_label="University"),
+        "program": validate_institution(_pick(data, "program"), field_label="Program"),
+        "skills": validate_student_skills(_pick(data, "skills")),
+        "interests": validate_long_text(_pick(data, "interests"), required=False,
+                                        min_len=INTERESTS_MIN, max_len=INTERESTS_MAX,
+                                        field_label="Career interests"),
+        "experience_summary": validate_meaningful_text(
+            _pick(data, "experience_summary"), min_chars=ABOUT_MIN, max_chars=ABOUT_MAX,
+            min_words=ABOUT_MIN_WORDS, label="About you", required=False),
+    }
+    for field, (value, error) in checks.items():
+        cleaned[field] = value
+        if error:
+            errors[field] = error
+    year, error = validate_graduation_year(_pick(data, "graduation_year"), today=today)
+    cleaned["graduation_year"] = year
+    if error:
+        errors["graduation_year"] = error
+    return cleaned, errors
+
+
+def validate_admin_note(value, *, field_label="Reason"):
+    raw = value if isinstance(value, str) else ("" if value is None else str(value))
+    if has_control_chars_raw(raw):
+        return "", f"{field_label} contains invalid characters."
+    text = clean_text(raw)
+    if not text:
+        return "", None
+    if "<" in text or ">" in text:
+        return text, f"{field_label} must be plain text and must not contain '<' or '>'."
+    if len(text) > ADMIN_NOTE_MAX:
+        return text, f"{field_label} must be at most {ADMIN_NOTE_MAX} characters."
+    if not has_letter(text):
+        return text, f"{field_label} must contain words, not only numbers or symbols."
+    return text, None
+
+
+def clean_search_query(value):
+    return clean_text(value)[:SEARCH_QUERY_MAX]
+
+
 # ---------- reporting & moderation (FR-27, FR-28) ----------
 def validate_report_reason(value):
     raw = value if isinstance(value, str) else ("" if value is None else str(value))
@@ -967,18 +1090,3 @@ def validate_report(data):
         errors["description"] = err
 
     return cleaned, errors
-
-
-def validate_admin_note(value, *, max_len=ADMIN_NOTE_MAX):
-    label = "Moderation note"
-    raw = value if isinstance(value, str) else ("" if value is None else str(value))
-    if has_control_chars_raw(raw):
-        return "", f"{label} contains invalid characters."
-    note = clean_text(raw, collapse=False)
-    if not note:
-        return "", None
-    if "<" in note or ">" in note:
-        return note, f"{label} must be plain text and must not contain '<' or '>'."
-    if len(note) > max_len:
-        return note, f"{label} must be at most {max_len} characters."
-    return note, None

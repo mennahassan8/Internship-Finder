@@ -1,9 +1,6 @@
-from datetime import date
-
 from ..db import get_db
+from ..utils.validators import validate_student_profile
 
-TEXT_LIMITS = {"university": 100, "program": 100}
-REQUIRED_FIELDS = ("full_name", "university", "program", "graduation_year")
 STRENGTH_FIELDS = [
     ("full_name", "Add your full name"),
     ("university", "Add your university"),
@@ -28,28 +25,12 @@ class StudentProfile:
         self.experience_summary = experience_summary
 
     @staticmethod
+    def clean(data):
+        return validate_student_profile(data)
+
+    @staticmethod
     def validate(data):
-        errors = {}
-        labels = {"full_name": "Full name", "university": "University",
-                  "program": "Program", "graduation_year": "Graduation year"}
-        for field in REQUIRED_FIELDS:
-            if not data.get(field):
-                errors[field] = f"{labels[field]} is required."
-
-        if data.get("full_name") and len(data["full_name"]) > 100:
-            errors["full_name"] = "Full name must be at most 100 characters."
-        for field, limit in TEXT_LIMITS.items():
-            if data.get(field) and len(data[field]) > limit:
-                errors[field] = f"{labels[field]} must be at most {limit} characters."
-
-        year = data.get("graduation_year")
-        if year:
-            this_year = date.today().year
-            if not year.isdigit() or not (this_year - 60 <= int(year) <= this_year + 10):
-                errors["graduation_year"] = (
-                    f"Enter a year between {this_year - 60} and {this_year + 10}."
-                )
-        return errors
+        return validate_student_profile(data)[1]
 
     def strength(self, full_name):
         values = {"full_name": full_name, **self.__dict__}

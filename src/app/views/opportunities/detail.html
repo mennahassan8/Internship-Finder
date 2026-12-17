@@ -4,6 +4,22 @@
 {% block content %}
 <a class="back-link" href="{{ url_for('search.index') }}">&larr; Back to opportunities</a>
 
+{% if session.get('role') == 'student' %}
+  {% if saved_item %}
+    <form method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=saved_item.saved_opportunity_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit">Remove from saved</button>
+    </form>
+  {% elif not is_closed %}
+    <form method="post" action="{{ url_for('saved_opportunity.save', opportunity_id=opp.opportunity_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit">Save opportunity</button>
+    </form>
+  {% endif %}
+{% endif %}
+
 {% if is_closed %}
   <div class="alert alert-error" role="status">This opportunity is closed and no longer accepting new applications.</div>
 {% endif %}

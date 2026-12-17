@@ -1,4 +1,3 @@
-import re
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -8,9 +7,7 @@ from ..utils.validators import (
     validate_email, validate_full_name, validate_new_password,
 )
 
-# Kept for older imports; strength rules live in validators/constants.
-MIN_PASSWORD_LENGTH = PASSWORD_MIN
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD_LENGTH = PASSWORD_MIN  # kept for older imports; strength rule lives in validators
 ACCOUNT_STATUSES = ("active", "suspended")
 
 
