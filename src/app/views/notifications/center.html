@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<p class="eyebrow">Notifications</p>
+<h1 class="page-title">Notification center</h1>
+<p class="page-subtitle">
+  {% if unread %}You have {{ unread }} unread notification{{ '' if unread == 1 else 's' }}.{% else %}You're all caught up.{% endif %}
+</p>
+
+{% if notifications %}
+  {% if unread %}
+  <form method="post" action="{{ url_for('notification.mark_all_read') }}" class="notif-toolbar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-outline">Mark all as read</button>
+  </form>
+  {% endif %}
+
+  <ul class="notif-list">
+    {% for note in notifications %}
+      <li class="card notif-item {{ 'notif-unread' if note.is_unread() else 'notif-read' }}">
+        <div class="notif-body">
+          <p class="notif-type">
+            {% if note.is_unread() %}<span class="notif-dot" aria-label="Unread"></span>{% endif %}
+            {{ note.type_label() }}
+          </p>
+          <p class="notif-message">{{ note.message }}</p>
+          <p class="notif-time">{{ note.created_at.strftime('%d %b %Y, %H:%M') if note.created_at else '' }}</p>
+        </div>
+        {% if note.is_unread() %}
+          <form method="post" action="{{ url_for('notification.mark_read', notification_id=note.notification_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-small-text">Mark as read</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <p class="empty-title">No notifications yet</p>
+      <p class="empty-text">Updates about your applications, interviews and account will appear here.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
