@@ -130,6 +130,24 @@ CREATE TABLE IF NOT EXISTS notifications (
     INDEX idx_notif_user_read (user_id, read_at)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS reports (
+    report_id        INT AUTO_INCREMENT PRIMARY KEY,
+    reporter_user_id INT NOT NULL,
+    opportunity_id   INT NOT NULL,
+    reason           ENUM('suspicious_scam','misleading_information',
+                          'inappropriate_content','discriminatory','other') NOT NULL,
+    description      TEXT NULL,
+    status           ENUM('open','dismissed','actioned') NOT NULL DEFAULT 'open',
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at      DATETIME NULL,
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_user_id)
+        REFERENCES users(user_id),
+    CONSTRAINT fk_reports_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
+    INDEX idx_reports_status (status),
+    INDEX idx_reports_opportunity (opportunity_id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS moderation_actions (
     action_id      INT AUTO_INCREMENT PRIMARY KEY,
     admin_id       INT NOT NULL,
@@ -142,6 +160,8 @@ CREATE TABLE IF NOT EXISTS moderation_actions (
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_moderation_admin FOREIGN KEY (admin_id)
         REFERENCES users(user_id),
+    CONSTRAINT fk_moderation_report FOREIGN KEY (report_id)
+        REFERENCES reports(report_id),
     CONSTRAINT fk_moderation_target FOREIGN KEY (target_user_id)
         REFERENCES users(user_id),
     CONSTRAINT fk_moderation_opportunity FOREIGN KEY (opportunity_id)

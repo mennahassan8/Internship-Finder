@@ -239,16 +239,17 @@ class Opportunity:
             )
         db.commit()
 
-    def set_status(self, status):
+    def set_status(self, status, *, db=None, commit=True):
         if status not in STATUSES:
             raise ValueError(f"Unknown opportunity status: {status}")
-        db = get_db()
-        with db.cursor() as cur:
+        conn = db or get_db()
+        with conn.cursor() as cur:
             cur.execute(
                 "UPDATE opportunities SET status = %s WHERE opportunity_id = %s",
                 (status, self.opportunity_id),
             )
-        db.commit()
+        if commit:
+            conn.commit()
 
     @staticmethod
     def _organization_from_row(row):
