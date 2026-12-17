@@ -61,7 +61,7 @@ SKILL_EARLY_GUARD_EXTRA = 5
 # ---------- HTML5 mirror patterns (passed from Python to avoid Jinja escapes) ----------
 NAME_HTML_PATTERN = r"[A-Za-z\u00C0-\u024F\u0600-\u06FF .'-]{2,60}"
 EMAIL_HTML_PATTERN = (
-    r"(?=.*[A-Za-z])[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
+    r"[A-Za-z](?:[A-Za-z0-9]|[._+\-](?=[A-Za-z0-9]))*@[A-Za-z][A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+){0,2}\.[A-Za-z]{2,10}"
 )
 PHONE_HTML_PATTERN = r"[+0-9()\s-]{7,25}"
 
@@ -301,3 +301,7 @@ ADMIN_NOTE_MAX = 255
 SEARCH_QUERY_MAX = 100
 LOGIN_PASSWORD_MAX = 128
 INSTITUTION_HTML_PATTERN = r"[A-Za-z0-9\u00C0-\u024F\u0600-\u06FF &.,'()\-]{2,100}"
+EMAIL_LOCAL_MAX = 64
+EMAIL_DOMAIN_NAME_MIN = 2
+EMAIL_TLD_MAX = 10
+EMAIL_DOMAIN_LABELS_MAX = 4

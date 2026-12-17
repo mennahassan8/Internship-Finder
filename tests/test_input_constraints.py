@@ -83,3 +83,34 @@ def test_login_rejects_oversized_input(client):
     assert resp.status_code == 401
     resp = sign_in(client, "a" * 200 + "@example.com")
     assert resp.status_code == 401
+
+
+@pytest.mark.parametrize("email", [
+    "sara@gmail.com", "sara.ali@zewailcity.edu.eg", "hr@brightworks.com",
+    "sara+jobs@gmail.com", "ahmed_99@company.org",
+])
+def test_email_accepts_provider_and_organization_addresses(email):
+    from app.utils.validators import validate_email
+    assert validate_email(email)[1] is None
+
+
+@pytest.mark.parametrize("email,message", [
+    ("1sara@gmail.com", "start with a letter"),
+    ("_sara@gmail.com", "start with a letter"),
+    ("sara._ali@gmail.com", "two symbols in a row"),
+    ("sara-@gmail.com", "end with a symbol"),
+    ("sara@123.com", "real provider or organization name"),
+    ("sara@g.com", "real provider or organization name"),
+    ("sara@gmail.comcomcomcom", "valid domain"),
+    ("sara@a.b.c.d.com", "valid domain"),
+])
+def test_email_rejects_bad_format(email, message):
+    from app.utils.validators import validate_email
+    assert message in validate_email(email)[1]
+
+
+def test_registration_uses_strict_email(client, fake_db):
+    resp = client.post("/register", data=register_data(email="1sara@gmail.com"))
+    assert resp.status_code == 400
+    assert b"must start with a letter" in resp.data
+    assert fake_db["users"] == {}

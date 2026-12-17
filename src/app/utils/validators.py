@@ -35,6 +35,7 @@ from .constants import (
     SKILL_EARLY_GUARD_EXTRA, SKILL_MAX_LEN, SKILL_MIN, SKILLS_BY_CATEGORY,
     SKILLS_MAX_COUNT, SKILLS_MIN_COUNT, STOP_WORDS, TITLE_MAX, TITLE_MIN,
     TLD_MIN_LENGTH, WEBSITE_MAX,
+    EMAIL_DOMAIN_LABELS_MAX, EMAIL_DOMAIN_NAME_MIN, EMAIL_LOCAL_MAX, EMAIL_TLD_MAX,
     ABOUT_MAX, ABOUT_MIN, ABOUT_MIN_WORDS, ADMIN_NOTE_MAX, GRAD_YEAR_YEARS_AHEAD,
     GRAD_YEAR_YEARS_BACK, INSTITUTION_MAX, INSTITUTION_MIN, INTERESTS_MAX,
     INTERESTS_MIN, SEARCH_QUERY_MAX, STUDENT_SKILLS_MAX_COUNT,
@@ -221,11 +222,22 @@ def validate_email(value, *, required=True, field_label="Email"):
         return email, f"Enter a valid {field_label.lower()} (for example name@example.com)."
     if not re.sub(r"[0-9._+\-]", "", local):
         return email, f"{field_label} must include letters before the @ (numbers alone are not allowed)."
+    if not local[0].isalpha():
+        return email, f"{field_label} must start with a letter (for example sara.ali@gmail.com)."
+    if len(local) > EMAIL_LOCAL_MAX:
+        return email, f"The part before the @ can be at most {EMAIL_LOCAL_MAX} characters."
+    if re.search(r"[._+\-]{2,}", local) or not local[-1].isalnum():
+        return email, f"{field_label} can't have two symbols in a row or end with a symbol before the @."
     labels = domain.split(".")
     if any((not lab) or lab.startswith("-") or lab.endswith("-") or len(lab) > DOMAIN_LABEL_MAX for lab in labels):
         return email, f"Enter a valid {field_label.lower()} (for example name@example.com)."
     if len(labels[-1]) < TLD_MIN_LENGTH or not labels[-1].isalpha():
         return email, f"Enter a valid {field_label.lower()} with a valid domain (e.g. .com)."
+    if len(labels[-1]) > EMAIL_TLD_MAX or len(labels) > EMAIL_DOMAIN_LABELS_MAX:
+        return email, f"Enter a valid {field_label.lower()} with a valid domain (e.g. .com)."
+    if not labels[0][0].isalpha() or len(labels[0]) < EMAIL_DOMAIN_NAME_MIN:
+        return email, (f"After the @ use a real provider or organization name "
+                       f"(for example gmail.com, company.com or university.edu.eg).")
     return email, None
 
 
