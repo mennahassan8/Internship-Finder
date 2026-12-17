@@ -1,0 +1,26 @@
+Published open opportunities in DB: 1000
+Employer profiles in DB: 100
+
+=== title_search ===
+SQL: SELECT o.opportunity_id, o.employer_profile_id, o.title, o.description, o.type, o.location, o.remote_status, o.eligibility, o.required_skills, o.application_instructions, o.deadline, o.status, o.published_at, o.created_at, o.updated_at, ep.employer_profile_id AS profile_employer_profile_id, ep.organization_name, ep.description AS organization_description, ep.industry AS organization_industry, ep.location AS organization_location, ep.website AS organization_website, ep.organization_size, ep.contact_email, ep.contact_phone FROM opportunities o JOIN employer_profiles ep ON ep.employer_profile_id = o.employer_profile_id WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) AND (MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) OR o.title LIKE %s OR ep.organization_name LIKE %s) ORDER BY MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) DESC, o.published_at DESC LIMIT %s OFFSET %s
+Params: ['software', 'software%', 'software%', 'software', 10, 0]
+  id=1 | select_type=SIMPLE | table=o | type=ALL | possible_keys=fk_opp_employer,idx_opp_status_deadline,idx_opp_title,idx_opp_deadline,ft_opp_title_skills | key=None | key_len=None | rows=1007 | Extra=Using where; Using filesort
+  id=1 | select_type=SIMPLE | table=ep | type=eq_ref | possible_keys=PRIMARY,idx_emp_org | key=PRIMARY | key_len=4 | rows=1 | Extra=Using where
+
+=== employer_search ===
+SQL: SELECT o.opportunity_id, o.employer_profile_id, o.title, o.description, o.type, o.location, o.remote_status, o.eligibility, o.required_skills, o.application_instructions, o.deadline, o.status, o.published_at, o.created_at, o.updated_at, ep.employer_profile_id AS profile_employer_profile_id, ep.organization_name, ep.description AS organization_description, ep.industry AS organization_industry, ep.location AS organization_location, ep.website AS organization_website, ep.organization_size, ep.contact_email, ep.contact_phone FROM opportunities o JOIN employer_profiles ep ON ep.employer_profile_id = o.employer_profile_id WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) AND ep.organization_name LIKE %s ORDER BY o.published_at DESC, o.opportunity_id DESC LIMIT %s OFFSET %s
+Params: ['Vodafone%', 10, 0]
+  id=1 | select_type=SIMPLE | table=ep | type=range | possible_keys=PRIMARY,idx_emp_org | key=idx_emp_org | key_len=602 | rows=13 | Extra=Using index condition; Using temporary; Using filesort
+  id=1 | select_type=SIMPLE | table=o | type=ref | possible_keys=fk_opp_employer,idx_opp_status_deadline,idx_opp_deadline | key=fk_opp_employer | key_len=4 | rows=10 | Extra=Using where
+
+=== skill_search ===
+SQL: SELECT o.opportunity_id, o.employer_profile_id, o.title, o.description, o.type, o.location, o.remote_status, o.eligibility, o.required_skills, o.application_instructions, o.deadline, o.status, o.published_at, o.created_at, o.updated_at, ep.employer_profile_id AS profile_employer_profile_id, ep.organization_name, ep.description AS organization_description, ep.industry AS organization_industry, ep.location AS organization_location, ep.website AS organization_website, ep.organization_size, ep.contact_email, ep.contact_phone FROM opportunities o JOIN employer_profiles ep ON ep.employer_profile_id = o.employer_profile_id WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) AND MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) ORDER BY o.published_at DESC, o.opportunity_id DESC LIMIT %s OFFSET %s
+Params: ['python', 10, 0]
+  id=1 | select_type=SIMPLE | table=o | type=fulltext | possible_keys=fk_opp_employer,idx_opp_status_deadline,idx_opp_deadline,ft_opp_title_skills | key=ft_opp_title_skills | key_len=0 | rows=1 | Extra=Using where; Ft_hints: no_ranking; Using filesort
+  id=1 | select_type=SIMPLE | table=ep | type=eq_ref | possible_keys=PRIMARY | key=PRIMARY | key_len=4 | rows=1 | Extra=None
+
+=== deadline_search ===
+SQL: SELECT o.opportunity_id, o.employer_profile_id, o.title, o.description, o.type, o.location, o.remote_status, o.eligibility, o.required_skills, o.application_instructions, o.deadline, o.status, o.published_at, o.created_at, o.updated_at, ep.employer_profile_id AS profile_employer_profile_id, ep.organization_name, ep.description AS organization_description, ep.industry AS organization_industry, ep.location AS organization_location, ep.website AS organization_website, ep.organization_size, ep.contact_email, ep.contact_phone FROM opportunities o JOIN employer_profiles ep ON ep.employer_profile_id = o.employer_profile_id WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) AND o.deadline <= %s ORDER BY CASE WHEN o.deadline IS NULL THEN 1 ELSE 0 END, o.deadline ASC LIMIT %s OFFSET %s
+Params: ['2027-01-31', 10, 0]
+  id=1 | select_type=SIMPLE | table=o | type=ALL | possible_keys=fk_opp_employer,idx_opp_status_deadline,idx_opp_deadline | key=None | key_len=None | rows=1007 | Extra=Using where; Using filesort
+  id=1 | select_type=SIMPLE | table=ep | type=eq_ref | possible_keys=PRIMARY | key=PRIMARY | key_len=4 | rows=1 | Extra=None
