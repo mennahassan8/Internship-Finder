@@ -3,6 +3,7 @@ from flask import Flask, render_template, session
 from .config import Config
 from .db import close_db
 from .services.auth_service import check_csrf, csrf_token, load_current_user
+from .utils import constants as validation_constants
 
 
 def create_app(config_class=Config):
@@ -58,6 +59,10 @@ def create_app(config_class=Config):
     def template_helpers():
         def has_endpoint(name):
             return name in app.view_functions
-        return {"has_endpoint": has_endpoint, "csrf_token": csrf_token}
+        return {
+            "has_endpoint": has_endpoint,
+            "csrf_token": csrf_token,
+            "validation": validation_constants,
+        }
 
     return app
