@@ -285,3 +285,19 @@ INDUSTRY_KEYWORDS = {
     "Sports & Fitness": ("sport", "fitness", "athlete", "gym", "training", "coach"),
     "Telecommunications": ("telecom", "telecommunication", "network", "mobile", "broadband", "connection"),
 }
+
+INSTITUTION_MIN = 2
+INSTITUTION_MAX = 100
+GRAD_YEAR_YEARS_BACK = 10
+GRAD_YEAR_YEARS_AHEAD = 6
+STUDENT_SKILLS_MAX_COUNT = 20
+STUDENT_SKILLS_FIELD_MAX = 500
+INTERESTS_MIN = 3
+INTERESTS_MAX = 500
+ABOUT_MIN = 10
+ABOUT_MAX = 1500
+ABOUT_MIN_WORDS = 3
+ADMIN_NOTE_MAX = 255
+SEARCH_QUERY_MAX = 100
+LOGIN_PASSWORD_MAX = 128
+INSTITUTION_HTML_PATTERN = r"[A-Za-z0-9\u00C0-\u024F\u0600-\u06FF &.,'()\-]{2,100}"

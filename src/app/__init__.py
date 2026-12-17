@@ -6,6 +6,7 @@ from .db import close_db
 from .models.notification import Notification
 from .services.auth_service import check_csrf, csrf_token, load_current_user
 from .utils import constants as validation_constants
+from .utils.validators import graduation_year_range
 
 
 def create_app(config_class=Config):
@@ -83,6 +84,7 @@ def create_app(config_class=Config):
 
         return {"has_endpoint": has_endpoint, "csrf_token": csrf_token,
                 "validation": validation_constants,
+                "graduation_year_range": graduation_year_range,
                 "unread_notifications": unread_notifications}
 
     return app

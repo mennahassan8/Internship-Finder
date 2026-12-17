@@ -6,35 +6,59 @@
 <h1 class="page-title">Profile &amp; CV</h1>
 <p class="page-subtitle">Keep your information current so employers see your best work.</p>
 
-{% macro text_field(name, label, placeholder='', required=False, maxlength=100, type='text') %}
+{% macro text_field(name, label, placeholder='', required=False, maxlength=100, minlength=0, type='text', pattern='', hint='', extra='') %}
   <div class="field">
     <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
     <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
-           maxlength="{{ maxlength }}" value="{{ form.get(name, '') }}"
-           class="{{ 'invalid' if errors.get(name) }}">
+           {% if type != 'number' %}maxlength="{{ maxlength }}"{% if minlength %} minlength="{{ minlength }}"{% endif %}{% endif %}
+           {% if required %}required{% endif %}
+           {% if pattern %}pattern="{{ pattern }}"{% endif %}
+           {{ extra|safe }}
+           value="{{ form.get(name, '') }}"
+           class="{{ 'invalid' if errors.get(name) }}"
+           {% if hint %}aria-describedby="{{ name }}-hint"{% endif %}>
+    {% if hint %}<p class="field-hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
     {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
   </div>
 {% endmacro %}
 
-{% macro area_field(name, label, placeholder='') %}
+{% macro area_field(name, label, placeholder='', maxlength=500, hint='') %}
   <div class="field">
     <label for="{{ name }}">{{ label }}</label>
     <textarea id="{{ name }}" name="{{ name }}" rows="4" placeholder="{{ placeholder }}"
-              class="{{ 'invalid' if errors.get(name) }}">{{ form.get(name, '') }}</textarea>
+              maxlength="{{ maxlength }}"
+              class="{{ 'invalid' if errors.get(name) }}"
+              {% if hint %}aria-describedby="{{ name }}-hint"{% endif %}>{{ form.get(name, '') }}</textarea>
+    {% if hint %}<p class="field-hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
     {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
   </div>
 {% endmacro %}
 
+{% set year_range = graduation_year_range() %}
 <div class="card">
   <form method="post" action="{{ url_for('student.save_profile') }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {{ text_field('full_name', 'Full name', 'Your full name', required=True) }}
-    {{ text_field('university', 'University', 'e.g. Zewail City', required=True) }}
-    {{ text_field('program', 'Program', 'e.g. Computer Science', required=True) }}
-    {{ text_field('graduation_year', 'Graduation year', 'e.g. 2027', required=True, maxlength=4) }}
-    {{ text_field('skills', 'Skills', 'e.g. python, sql, figma', maxlength=500) }}
-    {{ area_field('interests', 'Career interests', 'Which fields or roles interest you?') }}
-    {{ area_field('experience_summary', 'About you', 'Share your experience and goals...') }}
+    {{ text_field('full_name', 'Full name', 'Your full name', required=True,
+                  maxlength=validation.FULL_NAME_MAX, minlength=validation.FULL_NAME_MIN,
+                  pattern=validation.NAME_HTML_PATTERN,
+                  hint='Letters only, ' ~ validation.FULL_NAME_MIN ~ '–' ~ validation.FULL_NAME_MAX ~ ' characters.') }}
+    {{ text_field('university', 'University', 'e.g. Zewail City', required=True,
+                  maxlength=validation.INSTITUTION_MAX, minlength=validation.INSTITUTION_MIN,
+                  pattern=validation.INSTITUTION_HTML_PATTERN) }}
+    {{ text_field('program', 'Program', 'e.g. Computer Science', required=True,
+                  maxlength=validation.INSTITUTION_MAX, minlength=validation.INSTITUTION_MIN,
+                  pattern=validation.INSTITUTION_HTML_PATTERN) }}
+    {{ text_field('graduation_year', 'Graduation year', 'e.g. 2027', required=True, type='number',
+                  extra='min="' ~ year_range[0] ~ '" max="' ~ year_range[1] ~ '" step="1" inputmode="numeric"',
+                  hint='Between ' ~ year_range[0] ~ ' and ' ~ year_range[1] ~ '.') }}
+    {{ text_field('skills', 'Skills', 'e.g. Python, SQL, Figma', maxlength=validation.STUDENT_SKILLS_FIELD_MAX,
+                  hint='Separate skills with commas. Up to ' ~ validation.STUDENT_SKILLS_MAX_COUNT ~ ' skills.') }}
+    {{ area_field('interests', 'Career interests', 'Which fields or roles interest you?',
+                  maxlength=validation.INTERESTS_MAX,
+                  hint='Optional, up to ' ~ validation.INTERESTS_MAX ~ ' characters.') }}
+    {{ area_field('experience_summary', 'About you', 'Share your experience and goals...',
+                  maxlength=validation.ABOUT_MAX,
+                  hint='Optional. If you fill it in: ' ~ validation.ABOUT_MIN ~ '–' ~ validation.ABOUT_MAX ~ ' characters, at least ' ~ validation.ABOUT_MIN_WORDS ~ ' words.') }}
 
     <button class="btn" type="submit">Save profile</button>
   </form>
