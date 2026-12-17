@@ -148,3 +148,87 @@ CREATE TABLE IF NOT EXISTS moderation_actions (
         REFERENCES opportunities(opportunity_id),
     INDEX idx_moderation_created (created_at)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS saved_opportunities (
+    saved_opportunity_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id   INT NOT NULL,
+    opportunity_id       INT NOT NULL,
+    saved_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_saved_student FOREIGN KEY (student_profile_id)
+        REFERENCES student_profiles(student_profile_id) ON DELETE CASCADE,
+    CONSTRAINT fk_saved_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_saved_student_opportunity (student_profile_id, opportunity_id),
+    INDEX idx_saved_student_saved_at (student_profile_id, saved_at)
+) ENGINE=InnoDB;
+
+SET @sql = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_opp_title ON opportunities (title)',
+        'DO 0'
+    )
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'opportunities'
+      AND INDEX_NAME = 'idx_opp_title'
+);
+PREPARE add_idx_opp_title FROM @sql;
+EXECUTE add_idx_opp_title;
+DEALLOCATE PREPARE add_idx_opp_title;
+SET @sql = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE FULLTEXT INDEX ft_opp_title_skills ON opportunities (title, required_skills)',
+        'DO 0'
+    )
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'opportunities'
+      AND INDEX_NAME = 'ft_opp_title_skills'
+);
+PREPARE add_ft_opp_title_skills FROM @sql;
+EXECUTE add_ft_opp_title_skills;
+DEALLOCATE PREPARE add_ft_opp_title_skills;
+SET @sql = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_emp_org ON employer_profiles (organization_name)',
+        'DO 0'
+    )
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'employer_profiles'
+      AND INDEX_NAME = 'idx_emp_org'
+);
+PREPARE add_idx_emp_org FROM @sql;
+EXECUTE add_idx_emp_org;
+DEALLOCATE PREPARE add_idx_emp_org;
+SET @sql = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_opp_deadline ON opportunities (deadline)',
+        'DO 0'
+    )
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'opportunities'
+      AND INDEX_NAME = 'idx_opp_deadline'
+);
+PREPARE add_idx_opp_deadline FROM @sql;
+EXECUTE add_idx_opp_deadline;
+DEALLOCATE PREPARE add_idx_opp_deadline;
+SET @sql = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_opp_status_deadline ON opportunities (status, deadline)',
+        'DO 0'
+    )
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'opportunities'
+      AND INDEX_NAME = 'idx_opp_status_deadline'
+);
+PREPARE add_idx_opp_status_deadline FROM @sql;
+EXECUTE add_idx_opp_status_deadline;
+DEALLOCATE PREPARE add_idx_opp_status_deadline;
