@@ -982,8 +982,7 @@ def fake_db(monkeypatch):
 
 
 def make_app(upload_folder=None):
-    app = create_app()
-    app.config.update(TESTING=True, SECRET_KEY="test", CSRF_ENABLED=False)
+    app = create_app("testing")
     if upload_folder:
         app.config["UPLOAD_FOLDER"] = upload_folder
     return app

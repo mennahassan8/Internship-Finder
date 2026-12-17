@@ -44,3 +44,7 @@
    ```
 
 To run everything with Docker instead, see [DOCKER.md](DOCKER.md).
+
+## Configurations (bonus 1B)
+
+The app has three configs: `development` (default), `testing` and `production`, chosen with the `APP_CONFIG` environment variable. Production needs a real `SECRET_KEY`. To run the tests against a real database, build the isolated test database first with `python src/database/test_db.py` (it creates `icp_test_db` and never touches `icp_db`). See `docs/bonus/1B-application-factory.md`.
