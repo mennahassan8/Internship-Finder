@@ -213,6 +213,18 @@ class Opportunity:
             rows = cur.fetchall()
         return [Opportunity(**r) for r in rows]
 
+    @staticmethod
+    def list_archived_by_employer(employer_profile_id):
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM opportunities WHERE employer_profile_id = %s "
+                "AND status = 'archived' ORDER BY updated_at DESC",
+                (employer_profile_id,),
+            )
+            rows = cur.fetchall()
+        return [Opportunity(**r) for r in rows]
+
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):

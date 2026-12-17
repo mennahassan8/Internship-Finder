@@ -125,6 +125,11 @@ def opportunities(monkeypatch):
                 if o.employer_profile_id == employer_profile_id
                 and o.status != "archived"]
 
+    def list_archived_by_employer(employer_profile_id):
+        return [o for o in rows.values()
+                if o.employer_profile_id == employer_profile_id
+                and o.status == "archived"]
+
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):
@@ -148,6 +153,8 @@ def opportunities(monkeypatch):
     monkeypatch.setattr(Opportunity, "create_draft", staticmethod(create_draft))
     monkeypatch.setattr(Opportunity, "find_by_id", staticmethod(find_by_id))
     monkeypatch.setattr(Opportunity, "list_by_employer", staticmethod(list_by_employer))
+    monkeypatch.setattr(Opportunity, "list_archived_by_employer",
+                        staticmethod(list_archived_by_employer))
     monkeypatch.setattr(Opportunity, "update", update)
     monkeypatch.setattr(Opportunity, "publish", publish)
     monkeypatch.setattr(Opportunity, "set_status", set_status)
@@ -725,3 +732,185 @@ def test_legacy_eligibility_survives_unchanged_edit(
     assert resp.status_code == 400
     assert b"Choose a valid eligibility option." in resp.data
     assert listing.eligibility == legacy
+
+
+# ---------- FR-12 Close & FR-13 Archive ----------
+
+def test_close_published_listing_keeps_viewable_and_blocks_new_applications(
+        employer_client, fake_db, employer_profiles, opportunities, employer, monkeypatch):
+    from app.models.application import Application
+    from app.models.cv import CV
+    from app.models.student_profile import StudentProfile
+
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    listing = _seed_listing(opportunities, profile.employer_profile_id,
+                            status="published", published_at=datetime.now())
+
+    def _bundle(opp):
+        return {
+            "opportunity": opp,
+            "organization": {
+                "employer_profile_id": profile.employer_profile_id,
+                "user_id": employer.user_id,
+                "organization_name": profile.organization_name,
+            },
+        }
+
+    monkeypatch.setattr(
+        Opportunity, "find_public",
+        staticmethod(lambda oid: _bundle(opportunities[oid])
+                     if oid in opportunities and opportunities[oid].status not in ("draft", "archived", "hidden")
+                     else None),
+    )
+
+    # Seed an existing application before closing
+    stu_id = User.register("Maya Chen", "maya@example.com", "StrongPass123!", "student")
+    sp_id = StudentProfile.create_empty(stu_id)
+    fake_db["applications"][1] = Application(
+        application_id=1, student_profile_id=sp_id,
+        opportunity_id=listing.opportunity_id, cv_id=None,
+        cover_message="Excited to apply", current_status="submitted",
+    )
+
+    resp = employer_client.post(
+        f"/employer/listings/{listing.opportunity_id}/close",
+        follow_redirects=True,
+    )
+    assert b"Listing closed." in resp.data
+    assert listing.status == "closed"
+
+    # Still viewable on public details, marked Closed, and no Apply link
+    detail = employer_client.get(f"/opportunities/{listing.opportunity_id}").data
+    assert b"Closed" in detail
+    assert b"Applications closed" in detail
+    assert b"Apply now" not in detail
+
+    # Existing application remains stored and readable
+    assert Application.find_by_id(1) is not None
+    assert listing.opportunity_id in Application.applied_opportunity_ids(sp_id)
+
+    # New student application is refused by validate_submission
+    other_stu = User.register("Omar Adel", "omar@example.com", "StrongPass123!", "student")
+    other_sp = StudentProfile.get_by_user(other_stu) or StudentProfile(2, other_stu, "Zewail", "CS", 2027)
+    dummy_cv = CV(1, other_sp.student_profile_id, "cv.pdf", "pdf", 1024, "cv/2/1.pdf")
+    errors = Application.validate_submission(
+        listing, other_sp, dummy_cv, "Please consider me", True, "Omar Adel"
+    )
+    assert "listing" in errors and "closed" in errors["listing"].lower()
+
+
+def test_expired_deadline_listing_is_treated_as_closed(
+        employer_client, employer_profiles, opportunities, employer, monkeypatch):
+    from app.models.application import Application
+    from app.models.cv import CV
+    from app.models.student_profile import StudentProfile
+
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    expired = _seed_listing(
+        opportunities, profile.employer_profile_id,
+        status="published", published_at=datetime.now(),
+        deadline=date.today() - timedelta(days=1),
+    )
+    assert not expired.is_open()
+
+    monkeypatch.setattr(
+        Opportunity, "find_public",
+        staticmethod(lambda oid: {
+            "opportunity": opportunities[oid],
+            "organization": {
+                "employer_profile_id": profile.employer_profile_id,
+                "user_id": employer.user_id,
+                "organization_name": profile.organization_name,
+            },
+        } if oid in opportunities else None),
+    )
+    detail = employer_client.get(f"/opportunities/{expired.opportunity_id}").data
+    assert b"Applications closed" in detail
+    assert b"Apply now" not in detail
+
+    stu_sp = StudentProfile(1, 99, "Zewail", "CS", 2027)
+    dummy_cv = CV(1, 1, "cv.pdf", "pdf", 1024, "cv/1/1.pdf")
+    errors = Application.validate_submission(
+        expired, stu_sp, dummy_cv, "Note", True, "Maya Chen"
+    )
+    assert "listing" in errors and "deadline" in errors["listing"].lower()
+
+
+@pytest.mark.parametrize("bad_status", ["draft", "closed", "archived", "hidden"])
+def test_close_refuses_non_published_listing(
+        employer_client, employer_profiles, opportunities, employer, bad_status):
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    listing = _seed_listing(opportunities, profile.employer_profile_id, status=bad_status)
+
+    resp = employer_client.post(
+        f"/employer/listings/{listing.opportunity_id}/close",
+        follow_redirects=True,
+    )
+    assert b"Only a published listing can be closed." in resp.data
+    assert listing.status == bad_status
+
+
+def test_close_and_archive_enforce_ownership(
+        employer_client, fake_db, employer_profiles, opportunities, employer):
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    pub = _seed_listing(opportunities, profile.employer_profile_id, status="published")
+    closed = _seed_listing(opportunities, profile.employer_profile_id, status="closed")
+
+    other = _make_employer(fake_db, 2, "other@example.com")
+    _seed_profile(employer_profiles, other.user_id, status="approved")
+    _sign_in(employer_client, other)
+
+    assert employer_client.post(f"/employer/listings/{pub.opportunity_id}/close").status_code == 404
+    assert employer_client.post(f"/employer/listings/{closed.opportunity_id}/archive").status_code == 404
+    assert pub.status == "published"
+    assert closed.status == "closed"
+
+
+@pytest.mark.parametrize("source_status", ["closed", "draft"])
+def test_archive_closed_or_draft_moves_to_archived_tab_and_keeps_applications(
+        employer_client, fake_db, employer_profiles, opportunities, employer, source_status):
+    from app.models.application import Application
+
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    listing = _seed_listing(opportunities, profile.employer_profile_id,
+                            title="Archived Role", status=source_status)
+    fake_db["applications"][1] = Application(
+        application_id=1, student_profile_id=1,
+        opportunity_id=listing.opportunity_id, cv_id=None,
+        cover_message="Keep me", current_status="submitted",
+    )
+
+    resp = employer_client.post(
+        f"/employer/listings/{listing.opportunity_id}/archive",
+        follow_redirects=True,
+    )
+    assert b"Listing archived." in resp.data
+    assert listing.status == "archived"
+    assert Application.find_by_id(1) is not None
+
+    active_page = employer_client.get("/employer/listings").data
+    assert b"Archived Role" not in active_page
+
+    archived_page = employer_client.get("/employer/listings?tab=archived").data
+    assert b"Archived Role" in archived_page
+
+
+def test_archive_published_asks_to_close_first_and_refuses_hidden(
+        employer_client, employer_profiles, opportunities, employer):
+    profile = _seed_profile(employer_profiles, employer.user_id)
+    pub = _seed_listing(opportunities, profile.employer_profile_id, status="published")
+    hidden = _seed_listing(opportunities, profile.employer_profile_id, status="hidden")
+
+    resp = employer_client.post(
+        f"/employer/listings/{pub.opportunity_id}/archive",
+        follow_redirects=True,
+    )
+    assert b"Close this published listing first" in resp.data
+    assert pub.status == "published"
+
+    resp_hidden = employer_client.post(
+        f"/employer/listings/{hidden.opportunity_id}/archive",
+        follow_redirects=True,
+    )
+    assert b"Only drafts and closed listings can be archived." in resp_hidden.data
+    assert hidden.status == "hidden"

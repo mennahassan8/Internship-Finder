@@ -23,8 +23,35 @@
 /* ---------- listing manager ---------- */
 .employer-toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin: 0 0 18px;
+}
+.manager-tabs {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tab-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  font-weight: 600;
+  font-size: .92rem;
+}
+.tab-link:hover { background: var(--primary-light); text-decoration: none; }
+.tab-link.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
 }
 .employer-manager-page .stat-grid { margin-bottom: 22px; }
 .listing-list {

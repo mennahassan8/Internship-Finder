@@ -29,6 +29,12 @@
 {% endif %}
 
 <div class="employer-toolbar">
+  <div class="manager-tabs" role="tablist" aria-label="Listing views">
+    <a class="tab-link {{ 'active' if tab|default('active') == 'active' else '' }}"
+       href="{{ url_for('opportunity.listing_manager') }}">Active</a>
+    <a class="tab-link {{ 'active' if tab|default('active') == 'archived' else '' }}"
+       href="{{ url_for('opportunity.listing_manager', tab='archived') }}">Archived</a>
+  </div>
   <a class="btn" href="{{ url_for('opportunity.new_listing') }}">Create listing</a>
 </div>
 
@@ -98,8 +104,13 @@
   </ul>
 {% else %}
   <div class="card empty-state">
-    <p class="empty-title">No listings yet</p>
-    <p class="empty-text">Create a draft, then publish it once your organization is approved.</p>
+    {% if tab|default('active') == 'archived' %}
+      <p class="empty-title">No archived listings</p>
+      <p class="empty-text">Closed or draft listings you archive will stay here for your records.</p>
+    {% else %}
+      <p class="empty-title">No listings yet</p>
+      <p class="empty-text">Create a draft, then publish it once your organization is approved.</p>
+    {% endif %}
   </div>
 {% endif %}
 {% endblock %}

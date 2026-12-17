@@ -43,7 +43,7 @@ def detail(opp_id):
 
     opp = record["opportunity"]
     organization = record["organization"]
-    is_closed = opp.status != "published" or not opp.is_open()
+    is_closed = not opp.is_open()
 
     return render_template(
         "opportunities/detail.html",
