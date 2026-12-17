@@ -21,6 +21,22 @@
   <p>Type: {{ opp.type_label() }}</p>
 </div>
 
+{% if session.get('role') == 'student' %}
+  {% if saved_item %}
+    <form method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=saved_item.saved_opportunity_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit">Remove from saved</button>
+    </form>
+  {% elif not is_closed %}
+    <form method="post" action="{{ url_for('saved_opportunity.save', opportunity_id=opp.opportunity_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit">Save opportunity</button>
+    </form>
+  {% endif %}
+{% endif %}
+
 {% if is_closed %}
 <button type="button" disabled>Applications closed</button>
 {% else %}

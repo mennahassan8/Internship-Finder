@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Manage accounts{% endblock %}
+{% block content %}
+<p class="eyebrow">Administrator</p>
+<h1 class="page-title">Manage account status</h1>
+<p class="page-subtitle">Suspended users cannot sign in. Their records stay stored for audit.</p>
+
+<form method="get" action="{{ url_for('account_admin.list_accounts') }}" class="admin-search">
+  <input name="q" value="{{ search }}" maxlength="{{ validation.SEARCH_QUERY_MAX }}" placeholder="Search by name or email" aria-label="Search accounts">
+  <button type="submit" class="btn">Search</button>
+  {% if search %}<a href="{{ url_for('account_admin.list_accounts') }}" class="btn btn-outline">Clear</a>{% endif %}
+</form>
+
+<div class="card table-card">
+  {% if accounts %}
+    <table class="admin-table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for acc in accounts %}
+          <tr>
+            <td>{{ acc.full_name }}</td>
+            <td>{{ acc.email }}</td>
+            <td>{{ acc.role|capitalize }}</td>
+            <td><span class="badge {{ 'badge-accepted' if acc.account_status == 'active' else 'badge-rejected' }}">{{ acc.account_status|capitalize }}</span></td>
+            <td>
+              {% if acc.role == 'admin' %}
+                <span class="audit-meta">Not available</span>
+              {% else %}
+                {% set change = 'suspend' if acc.account_status == 'active' else 'reactivate' %}
+                <form method="post" action="{{ url_for('account_admin.change_status', user_id=acc.user_id, change=change) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-small-text {{ 'btn-danger' if change == 'suspend' else '' }}">{{ change|capitalize }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No accounts found</p>
+      <p class="empty-text">Try a different name or email.</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card section-card">
+  <h2 class="card-title">Recent status changes</h2>
+  {% if history %}
+    <ul class="audit-list">
+      {% for item in history %}
+        <li>
+          <span class="badge {{ 'badge-rejected' if item.action_type == 'suspend' else 'badge-accepted' }}">{{ labels[item.action_type] }}</span>
+          <span>{{ item.target_name }}</span>
+          <span class="audit-meta">by {{ item.admin_name }} · {{ item.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty-text">No status changes recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

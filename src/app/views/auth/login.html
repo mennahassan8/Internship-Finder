@@ -14,7 +14,7 @@
     <div class="field">
       <label for="email">University email <span class="req">*</span></label>
       <input id="email" name="email" type="email" placeholder="you@university.edu"
-             value="{{ email }}" required>
+             value="{{ email }}" maxlength="{{ validation.EMAIL_MAX }}" required>
     </div>
 
     {{ password_field('password', 'password', 'Password', validation.PASSWORD_MIN ~ '+ characters', {}, show_strength=false) }}

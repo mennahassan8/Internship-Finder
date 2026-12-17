@@ -71,10 +71,9 @@ def show_profile():
 def save_profile():
     profile = StudentProfile.get_or_create(session["user_id"])
     active_cv = CV.get_active(profile.student_profile_id)
-    form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}
-
-    errors = StudentProfile.validate(form)
+    cleaned, errors = StudentProfile.clean(request.form)
     if errors:
+        form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
         return render_template(
             "student/profile.html",
@@ -84,17 +83,17 @@ def save_profile():
             active_cv=active_cv,
         ), 400
 
-    profile.university = form["university"]
-    profile.program = form["program"]
-    profile.graduation_year = int(form["graduation_year"])
-    profile.skills = form["skills"] or None
-    profile.interests = form["interests"] or None
-    profile.experience_summary = form["experience_summary"] or None
+    profile.university = cleaned["university"]
+    profile.program = cleaned["program"]
+    profile.graduation_year = cleaned["graduation_year"]
+    profile.skills = cleaned["skills"] or None
+    profile.interests = cleaned["interests"] or None
+    profile.experience_summary = cleaned["experience_summary"] or None
     profile.save()
 
-    if form["full_name"] != session.get("full_name"):
-        User.update_full_name(session["user_id"], form["full_name"])
-        session["full_name"] = form["full_name"]
+    if cleaned["full_name"] != session.get("full_name"):
+        User.update_full_name(session["user_id"], cleaned["full_name"])
+        session["full_name"] = cleaned["full_name"]
 
     flash("Your profile was saved.", "success")
     return redirect(url_for("student.show_profile"))

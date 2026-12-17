@@ -4,6 +4,7 @@ from ..models.employer_profile import EmployerProfile
 from ..models.student_profile import StudentProfile
 from ..models.user import User
 from ..services.auth_service import is_safe_next
+from ..utils.constants import EMAIL_MAX, LOGIN_PASSWORD_MAX
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -57,7 +58,8 @@ def login():
     email = request.form.get("email", "").strip()
     password = request.form.get("password", "")
 
-    user = User.find_by_email(email) if email else None
+    too_long = len(email) > EMAIL_MAX or len(password) > LOGIN_PASSWORD_MAX
+    user = User.find_by_email(email) if email and not too_long else None
     if user is None or not user.authenticate(password):
         flash("Invalid email or password.", "error")
         return render_template("auth/login.html", email=email, next=next_page), 401
