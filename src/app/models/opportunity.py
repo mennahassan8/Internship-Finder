@@ -1,6 +1,7 @@
 ﻿from datetime import date
 
 from ..db import get_db
+from ..utils.constants import OPP_DESC_MAX, OPP_LOCATION_MAX
 from ..utils.validators import (
     OPPORTUNITY_TYPES, REMOTE_OPTIONS, TITLE_MAX,
     validate_opportunity as _validate_opportunity,
@@ -38,8 +39,8 @@ REMOTE_LABELS = {
 EDITABLE_STATUSES = ("draft", "published")
 
 TITLE_LIMIT = TITLE_MAX
-LOCATION_LIMIT = 100
-LONG_FIELD_LIMIT = 5000
+LOCATION_LIMIT = OPP_LOCATION_MAX
+LONG_FIELD_LIMIT = OPP_DESC_MAX
 
 OPPORTUNITY_COLUMNS = (
     "opportunity_id", "employer_profile_id", "title", "description", "type",
@@ -129,11 +130,13 @@ class Opportunity:
         return self.published_at.strftime("%d %b %Y")
 
     @staticmethod
-    def clean(data, require_publish_fields=False, require_future_deadline=False):
+    def clean(data, require_publish_fields=False, require_future_deadline=False,
+              *, legacy=None):
         cleaned, errors = _validate_opportunity(
             data,
             require_publish_fields=require_publish_fields,
             require_future_deadline=require_future_deadline,
+            legacy=legacy,
         )
         # normalize empties to None for DB
         for key in ("description", "type", "location", "remote_status", "eligibility",
@@ -143,16 +146,18 @@ class Opportunity:
         return cleaned, errors
 
     @staticmethod
-    def validate(data, require_publish_fields=False, require_future_deadline=False):
+    def validate(data, require_publish_fields=False, require_future_deadline=False,
+                 *, legacy=None):
         _, errors = Opportunity.clean(
             data,
             require_publish_fields=require_publish_fields,
             require_future_deadline=require_future_deadline,
+            legacy=legacy,
         )
         return errors
 
     def publish_errors(self):
-        cleaned, errors = Opportunity.clean(
+        _, errors = Opportunity.clean(
             {
                 "title": self.title,
                 "description": self.description,
@@ -166,6 +171,7 @@ class Opportunity:
             },
             require_publish_fields=True,
             require_future_deadline=True,
+            legacy={"eligibility": self.eligibility or ""},
         )
         return errors
     @staticmethod

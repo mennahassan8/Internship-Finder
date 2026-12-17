@@ -5,6 +5,7 @@ from ..models.employer_profile import EmployerProfile
 from ..models.opportunity import (REMOTE_LABELS, REMOTE_OPTIONS, TYPE_LABELS,
                                   TYPES, Opportunity)
 from ..services.auth_service import role_required
+from ..utils.constants import ELIGIBILITY_OPTIONS, SKILLS_BY_CATEGORY
 
 opportunity_bp = Blueprint("opportunity", __name__, url_prefix="/employer/listings")
 
@@ -15,8 +16,24 @@ FORM_FIELDS = (
 
 
 def _form_from_request():
-    # whitelist known fields only
-    return {field: request.form.get(field, "") for field in FORM_FIELDS}
+    # whitelist known fields only. Skills may arrive as one hidden comma-joined
+    # value and/or repeated checkbox values; both are handled by validate_skills().
+    form = {field: request.form.get(field, "") for field in FORM_FIELDS}
+    skill_values = request.form.getlist("required_skills")
+    if skill_values:
+        seen = set()
+        merged = []
+        for value in skill_values:
+            for part in value.split(","):
+                part = part.strip()
+                key = part.casefold()
+                if part and key not in seen:
+                    seen.add(key)
+                    merged.append(part)
+        form["required_skills"] = ", ".join(merged)
+    else:
+        form["required_skills"] = ""
+    return form
 
 
 def _form_from_listing(listing):
@@ -28,6 +45,12 @@ def _form_from_listing(listing):
         due = listing.deadline
         form["deadline"] = due.isoformat() if hasattr(due, "isoformat") else str(due)
     return form
+
+
+def _legacy_for_listing(listing):
+    if listing is None:
+        return {}
+    return {"eligibility": listing.eligibility or ""}
 
 
 def _current_profile():
@@ -63,6 +86,10 @@ def _render_editor(profile, listing=None, form=None, errors=None, status_code=20
         type_labels=TYPE_LABELS,
         remote_options=REMOTE_OPTIONS,
         remote_labels=REMOTE_LABELS,
+        skills_by_category=SKILLS_BY_CATEGORY,
+        eligibility_options=ELIGIBILITY_OPTIONS,
+        legacy_eligibility=(listing.eligibility if listing and listing.eligibility
+                            and listing.eligibility not in ELIGIBILITY_OPTIONS else ""),
     ), status_code
 
 
@@ -185,6 +212,7 @@ def update_listing(opportunity_id):
         raw,
         require_publish_fields=must_be_complete,
         require_future_deadline=True,
+        legacy=_legacy_for_listing(listing),
     )
     form = {k: (cleaned.get(k) or "") for k in FORM_FIELDS}
     if errors:

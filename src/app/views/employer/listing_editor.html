@@ -2,7 +2,7 @@
 {% block title %}{{ 'Edit listing' if listing else 'New listing' }}{% endblock %}
 {% block page_class %}employer-page employer-manager-page{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-17') }}">
 
 <p class="eyebrow">
   <a class="back-link" href="{{ url_for('opportunity.listing_manager') }}">&larr; My listings</a>
@@ -21,11 +21,11 @@
 
     <div class="field">
       <label for="title">Title <span class="req">*</span></label>
-      <input id="title" name="title" type="text" maxlength="100" minlength="3" required
+      <input id="title" name="title" type="text" maxlength="{{ validation.TITLE_MAX }}" minlength="{{ validation.TITLE_MIN }}" required
              placeholder="Software Engineering Intern"
              value="{{ form.get('title', '') }}"
              class="{{ 'invalid' if errors.get('title') }}"
-             title="3-100 characters and must include at least one letter."
+             title="{{ validation.TITLE_MIN }}-{{ validation.TITLE_MAX }} characters and must include at least one letter."
              {% if errors.get('title') %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
       {% if errors.get('title') %}<p class="field-error" id="title-error">{{ errors['title'] }}</p>{% endif %}
     </div>
@@ -61,11 +61,11 @@
     <div class="field-row">
       <div class="field">
         <label for="location">Location</label>
-        <input id="location" name="location" type="text" maxlength="100" minlength="2"
+        <input id="location" name="location" type="text" maxlength="{{ validation.OPP_LOCATION_MAX }}" minlength="{{ validation.OPP_LOCATION_MIN }}"
                placeholder="Cairo, Egypt (or leave blank if remote)"
                value="{{ form.get('location', '') }}"
                class="{{ 'invalid' if errors.get('location') }}"
-               title="2-100 characters and must include at least one letter."
+               title="{{ validation.OPP_LOCATION_MIN }}-{{ validation.OPP_LOCATION_MAX }} characters and must include at least one letter."
                {% if errors.get('location') %}aria-invalid="true" aria-describedby="location-error"{% endif %}>
         {% if errors.get('location') %}<p class="field-error" id="location-error">{{ errors['location'] }}</p>{% endif %}
       </div>
@@ -83,40 +83,75 @@
 
     <div class="field">
       <label for="description">Description</label>
-      <textarea id="description" name="description" rows="5" maxlength="5000" minlength="30"
-                placeholder="What will the intern work on?"
+      <textarea id="description" name="description" rows="6" maxlength="{{ validation.OPP_DESC_MAX }}" minlength="{{ validation.OPP_DESC_MIN }}"
+                placeholder="What will the intern work on, learn, and contribute to?"
                 class="{{ 'invalid' if errors.get('description') }}"
                 {% if errors.get('description') %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ form.get('description', '') }}</textarea>
-      <p class="field-hint">Plain text, 30-5000 characters when provided/required.</p>
+      <p class="field-hint">When provided (and always to publish): at least {{ validation.OPP_DESC_MIN }} characters and {{ validation.OPP_DESC_MIN_WORDS }} words about the role.</p>
       {% if errors.get('description') %}<p class="field-error" id="description-error">{{ errors['description'] }}</p>{% endif %}
     </div>
 
     <div class="field">
-      <label for="required_skills">Required skills</label>
-      <textarea id="required_skills" name="required_skills" rows="3" maxlength="5000"
-                placeholder="Python, SQL, communication"
-                class="{{ 'invalid' if errors.get('required_skills') }}"
-                {% if errors.get('required_skills') %}aria-invalid="true" aria-describedby="required_skills-error"{% endif %}>{{ form.get('required_skills', '') }}</textarea>
-      <p class="field-hint">1-15 skills, separated by commas (e.g. C++, C#, .NET, CI/CD).</p>
+      <label for="skills_search">Required skills</label>
+      <input type="hidden" id="required_skills" name="required_skills"
+             value="{{ form.get('required_skills', '') }}"
+             {% if errors.get('required_skills') %}aria-invalid="true" aria-describedby="required_skills-error"{% endif %}>
+      <div class="skills-picker" data-skills-picker data-max-skills="{{ validation.SKILLS_MAX_COUNT }}">
+        <input id="skills_search" type="search" class="skill-search"
+               placeholder="Search common skills..." aria-label="Search common skills">
+        <div class="skill-groups">
+          {% for category, skills in skills_by_category.items() %}
+            <fieldset class="skill-group">
+              <legend>{{ category }}</legend>
+              <div class="skill-options">
+                {% for skill in skills %}
+                  <label class="skill-option">
+                    <input type="checkbox" name="required_skills" value="{{ skill }}"
+                           data-skill-checkbox>
+                    <span>{{ skill }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+          {% endfor %}
+        </div>
+        <div class="custom-skill-row">
+          <label for="custom_skill">Add your own skill</label>
+          <div class="custom-skill-controls">
+            <input id="custom_skill" type="text" maxlength="{{ validation.SKILL_MAX_LEN }}" placeholder="e.g. Django REST">
+            <button class="btn btn-outline btn-sm" type="button" data-add-skill>Add</button>
+          </div>
+        </div>
+        <div class="selected-skills" data-selected-skills aria-live="polite"></div>
+        <p class="field-hint" data-skills-count>0 of {{ validation.SKILLS_MAX_COUNT }} selected</p>
+      </div>
       {% if errors.get('required_skills') %}<p class="field-error" id="required_skills-error">{{ errors['required_skills'] }}</p>{% endif %}
     </div>
 
     <div class="field">
       <label for="eligibility">Eligibility</label>
-      <textarea id="eligibility" name="eligibility" rows="3" maxlength="500" minlength="5"
-                placeholder="Who can apply? e.g. 3rd- or 4th-year students"
-                class="{{ 'invalid' if errors.get('eligibility') }}"
-                {% if errors.get('eligibility') %}aria-invalid="true" aria-describedby="eligibility-error"{% endif %}>{{ form.get('eligibility', '') }}</textarea>
+      <select id="eligibility" name="eligibility"
+              class="{{ 'invalid' if errors.get('eligibility') }}"
+              {% if errors.get('eligibility') %}aria-invalid="true" aria-describedby="eligibility-error"{% endif %}>
+        <option value="">Select who can apply</option>
+        {% if legacy_eligibility %}
+          <option value="{{ legacy_eligibility }}" selected>{{ legacy_eligibility }} (current value)</option>
+        {% endif %}
+        {% for option in eligibility_options %}
+          <option value="{{ option }}" {{ 'selected' if form.get('eligibility') == option }}>{{ option }}</option>
+        {% endfor %}
+      </select>
       {% if errors.get('eligibility') %}<p class="field-error" id="eligibility-error">{{ errors['eligibility'] }}</p>{% endif %}
     </div>
 
     <div class="field">
       <label for="application_instructions">Application instructions</label>
-      <textarea id="application_instructions" name="application_instructions" rows="4" maxlength="1000"
-                placeholder="How should students apply? Documents, contact, link..."
+      <textarea id="application_instructions" name="application_instructions" rows="4"
+                minlength="{{ validation.APP_INSTRUCTIONS_MIN }}" maxlength="{{ validation.APP_INSTRUCTIONS_MAX }}"
+                placeholder="Send your CV and a short cover letter through the portal before the deadline."
                 class="{{ 'invalid' if errors.get('application_instructions') }}"
                 {% if errors.get('application_instructions') %}aria-invalid="true" aria-describedby="application_instructions-error"{% endif %}>{{ form.get('application_instructions', '') }}</textarea>
-      <p class="field-hint">Optional. Plain text, up to 1000 characters.</p>
+      <p class="field-hint">Optional. If provided, write at least {{ validation.APP_INSTRUCTIONS_MIN }} characters and {{ validation.APP_INSTRUCTIONS_MIN_WORDS }} words.</p>
       {% if errors.get('application_instructions') %}<p class="field-error" id="application_instructions-error">{{ errors['application_instructions'] }}</p>{% endif %}
     </div>
 
@@ -136,4 +171,8 @@
     {% endif %}
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/skills_picker.js') }}"></script>
 {% endblock %}

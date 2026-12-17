@@ -119,3 +119,51 @@
   font-size: .82rem;
   margin: 6px 0 0;
 }
+
+/* ---------- Round 2: structured inputs and skill picker ---------- */
+.skill-search { margin-bottom: 12px; }
+.skill-groups {
+  max-height: 260px; overflow-y: auto;
+  border: 1px solid var(--border, #e2e8f0); border-radius: 10px;
+  padding: 10px 12px; background: #fff;
+}
+.skill-group { border: 0; margin: 0 0 12px; padding: 0; }
+.skill-group legend {
+  font-weight: 700; font-size: .85rem; color: #475569; margin-bottom: 6px;
+}
+.skill-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-option {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+  padding: 5px 10px; border: 1px solid #d5dde6; border-radius: 99px;
+  background: #fff; font-weight: 500; font-size: .85rem; cursor: pointer;
+}
+.skill-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary, #007a78); }
+.skill-option:has(input:checked) {
+  background: var(--primary-light, #e6f2f2);
+  border-color: var(--primary, #007a78);
+  color: var(--primary-dark, #00615f);
+}
+.custom-skill-row { margin-top: 12px; }
+.custom-skill-row label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
+.custom-skill-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.custom-skill-controls input { flex: 1 1 200px; min-width: 0; }
+.custom-skill-controls .btn { min-height: 44px; }
+.selected-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.skill-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 8px 5px 12px; border-radius: 99px;
+  background: var(--primary-light, #e6f2f2); color: var(--primary-dark, #00615f);
+  font-size: .85rem; font-weight: 600;
+}
+.skill-chip-remove {
+  min-width: 44px; min-height: 44px; border: none; border-radius: 50%;
+  background: #fff; color: inherit; font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.skill-chip-remove:focus-visible { outline: 2px solid var(--primary, #007a78); outline-offset: 1px; }
+[data-skills-count].at-limit { color: var(--error, #dc2626); font-weight: 700; }
+
+@media (max-width: 480px) {
+  .skill-options { gap: 5px; }
+  .skill-option { min-height: 40px; }
+  .custom-skill-controls .btn { width: 100%; }
+}
