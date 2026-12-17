@@ -41,6 +41,7 @@
           {% elif session.get('role') == 'admin' %}
             <a href="{{ url_for('employer_approval.pending_employers') }}">Pending employers</a>
             <a href="{{ url_for('account_admin.list_accounts') }}">Accounts</a>
+            <a href="{{ url_for('moderation.queue') }}">Reports</a>
           {% else %}
             <a href="{{ url_for('main.home') }}">Home</a>
             {% if session.get('role') == 'employer' and has_endpoint('employer_profile.show_profile') %}<a href="{{ url_for('employer_profile.show_profile') }}">Organization</a>{% endif %}

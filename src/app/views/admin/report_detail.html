@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Review report #{{ report.report_id }}{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('moderation.queue') }}">&larr; Back to moderation queue</a>
+<p class="eyebrow">Administrator · Moderation</p>
+<div class="detail-head">
+  <div>
+    <h1 class="page-title">Report #{{ report.report_id }}</h1>
+    <p class="page-subtitle" style="margin-bottom: 0;">Submitted {{ report.created_display() }}</p>
+  </div>
+  <span class="badge {{ report.status_badge_class() }}">{{ report.status_label() }}</span>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Report details</h2>
+  <dl class="admin-details">
+    <dt>Reason</dt><dd>{{ report.reason_label() }}</dd>
+    <dt>Reporter</dt><dd>{{ reporter.full_name }} · {{ reporter.email }}</dd>
+    <dt>Status</dt><dd>{{ report.status_label() }}</dd>
+    {% if report.resolved_at %}
+      <dt>Resolved</dt><dd>{{ report.resolved_display() }}</dd>
+    {% endif %}
+  </dl>
+  <h3 class="detail-subhead">Reporter description</h3>
+  <p class="detail-body">{{ report.description or 'No additional details provided.' }}</p>
+</div>
+
+<div class="card section-card">
+  <div class="admin-card-head">
+    <h2>Reported listing</h2>
+    <span class="badge {{ opp.status_badge_class() }}">{{ opp.status_label() }}</span>
+  </div>
+  <dl class="admin-details">
+    <dt>Title</dt><dd>{{ opp.title }}</dd>
+    <dt>Employer</dt><dd>{{ organization.organization_name }}</dd>
+    <dt>Type</dt><dd>{{ opp.type_label() }} · {{ opp.remote_label() }}</dd>
+    <dt>Location</dt><dd>{{ opp.location or opp.remote_label() }}</dd>
+    <dt>Deadline</dt><dd>{{ opp.deadline_display() }}</dd>
+  </dl>
+  {% if opp.description %}
+    <p class="admin-description">{{ opp.description }}</p>
+  {% endif %}
+  {% if opp.status in ('published', 'closed') %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">View public listing</a>
+  {% endif %}
+</div>
+
+{% if report.is_open() %}
+  <div class="card section-card">
+    <h2 class="card-title">Moderation decision</h2>
+    <p class="empty-text" style="margin-bottom: 14px;">
+      Hiding this listing removes it from public search, resolves open reports on it, and notifies the employer. Dismissing keeps the listing visible.
+    </p>
+    <form method="post" action="{{ url_for('moderation.hide_listing', report_id=report.report_id) }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="note">Moderation note (optional)</label>
+        <textarea id="note" name="note" rows="3" maxlength="{{ note_max }}"
+                  placeholder="Record why this decision was made (max {{ note_max }} characters)."
+                  class="{{ 'invalid' if errors.get('note') }}"
+                  aria-describedby="{{ 'note-error' if errors.get('note') else '' }}">{{ note }}</textarea>
+        {% if errors.get('note') %}
+          <p class="field-error" id="note-error">{{ errors['note'] }}</p>
+        {% endif %}
+      </div>
+      <div class="action-row">
+        <button type="submit" class="btn btn-danger">Hide listing</button>
+        <button type="submit" class="btn btn-outline"
+                formaction="{{ url_for('moderation.dismiss_report', report_id=report.report_id) }}">Dismiss report</button>
+      </div>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

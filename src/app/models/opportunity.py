@@ -255,6 +255,7 @@ class Opportunity:
     def _organization_from_row(row):
         return {
             "employer_profile_id": row.get("profile_employer_profile_id"),
+            "user_id": row.get("organization_user_id"),
             "organization_name": row.get("organization_name"),
             "description": row.get("organization_description"),
             "industry": row.get("organization_industry"),
@@ -270,6 +271,7 @@ class Opportunity:
         return (
             "SELECT " + ", ".join(f"o.{column}" for column in OPPORTUNITY_COLUMNS) + ", "
             "ep.employer_profile_id AS profile_employer_profile_id, "
+            "ep.user_id AS organization_user_id, "
             "ep.organization_name, "
             "ep.description AS organization_description, "
             "ep.industry AS organization_industry, "

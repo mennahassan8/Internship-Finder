@@ -24,6 +24,8 @@ def create_app(config_class=Config):
     from .controllers.notification_controller import notification_bp
     from .controllers.employer_approval_controller import employer_approval_bp
     from .controllers.account_admin_controller import account_admin_bp
+    from .controllers.report_controller import report_bp
+    from .controllers.moderation_controller import moderation_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -36,6 +38,8 @@ def create_app(config_class=Config):
     app.register_blueprint(notification_bp)
     app.register_blueprint(employer_approval_bp)
     app.register_blueprint(account_admin_bp)
+    app.register_blueprint(report_bp)
+    app.register_blueprint(moderation_bp)
 
     app.before_request(check_csrf)
     app.before_request(load_current_user)

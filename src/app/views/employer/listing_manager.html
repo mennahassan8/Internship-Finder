@@ -70,8 +70,14 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm" type="submit">Publish</button>
               </form>
+              <form method="post" class="inline-form"
+                    action="{{ url_for('opportunity.archive_listing', opportunity_id=listing.opportunity_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline btn-sm" type="submit">Archive</button>
+              </form>
             {% elif listing.status == 'published' %}
               <form method="post" class="inline-form"
+                    onsubmit="return confirm('Close this listing? It will stop accepting new applications while keeping existing applications.');"
                     action="{{ url_for('opportunity.close_listing', opportunity_id=listing.opportunity_id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-outline btn-sm" type="submit">Close</button>
@@ -82,6 +88,8 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-outline btn-sm" type="submit">Archive</button>
               </form>
+            {% elif listing.status == 'hidden' %}
+              <span class="employer-status-note">This listing was hidden by an administrator and cannot be edited, closed, or archived.</span>
             {% endif %}
           </div>
         </div>
