@@ -6,6 +6,7 @@ from ..models.application_status_history import STATUS_LABELS
 from ..models.employer_profile import EmployerProfile
 from ..models.opportunity import Opportunity
 from ..services.auth_service import role_required
+from ..services.notification_service import notify
 
 applicant_review_bp = Blueprint("applicant_review", __name__)
 
@@ -77,3 +78,65 @@ def applicant_detail(application_id):
         allowed_next_statuses=allowed_next_statuses,
         **record,
     )
+
+
+@applicant_review_bp.route("/employer/applications/<int:application_id>/status", methods=["POST"])
+@role_required("employer")
+def update_status(application_id):
+    profile = _profile_or_redirect()
+    if profile is None:
+        return redirect(url_for("employer_profile.show_profile"))
+
+    record = Application.find_detail_for_employer(application_id, profile.employer_profile_id)
+    if record is None:
+        abort(404)
+
+    application = record["application"]
+    opportunity = record["opportunity"]
+    allowed_next_statuses = ALLOWED_TRANSITIONS.get(application.current_status, ())
+
+    new_status = request.form.get("new_status", "").strip().lower()
+    change_note = request.form.get("change_note", "").strip()
+
+    error = None
+    if len(change_note) > 255:
+        error = "Status note must be at most 255 characters."
+    elif not Application.is_transition_allowed(application.current_status, new_status):
+        error = (
+            f"Cannot transition from {application.status_label()} "
+            f"to {STATUS_LABELS.get(new_status, new_status or 'unknown')}."
+        )
+
+    if error:
+        flash(error, "error")
+        return render_template(
+            "employer/applicant_detail.html",
+            profile=profile,
+            status_labels=STATUS_LABELS,
+            allowed_next_statuses=allowed_next_statuses,
+            status_error=error,
+            **record,
+        ), 400
+
+    Application.change_status(
+        application_id=application.application_id,
+        new_status=new_status,
+        changed_by=session["user_id"],
+        change_note=change_note or None,
+    )
+
+    student_user_id = record.get("student_user_id")
+    if student_user_id:
+        opp_title = opportunity.title if opportunity else "your application"
+        label = STATUS_LABELS.get(new_status, new_status.replace("_", " ").title())
+        notify(
+            student_user_id,
+            "application_status",
+            f"Your application for {opp_title} is now {label}.",
+        )
+
+    flash(
+        f"Application status updated to {STATUS_LABELS.get(new_status, new_status)}.",
+        "success",
+    )
+    return redirect(url_for("applicant_review.applicant_detail", application_id=application_id))

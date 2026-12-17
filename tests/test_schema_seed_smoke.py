@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = ROOT / "src" / "database" / "schema.sql"
 SEED_SQL = ROOT / "src" / "database" / "seed.sql"
-MIGRATION_004 = ROOT / "src" / "database" / "migrations" / "005_reports_and_report_fk.sql"
+MIGRATION_004 = ROOT / "src" / "database" / "migrations" / "006_reports_and_report_fk.sql"
 
 
 def test_consolidated_schema_and_seed_files_cover_required_entities():

@@ -13,6 +13,7 @@ from app.models.application import Application, DuplicateApplicationError
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
+from app.models.interview import Interview
 from app.models.moderation_action import ModerationAction
 from app.models.notification import Notification
 from app.models.opportunity import Opportunity
@@ -36,6 +37,7 @@ def fake_db(monkeypatch):
             "cvs": {},
             "applications": {},
             "history": {},
+            "interviews": {},
             "employers": {},
             "notifications": {},
             "reports": {},
@@ -263,7 +265,7 @@ def fake_db(monkeypatch):
                 "organization": org,
                 "cv": cv_obj,
                 "history": hist_list(a.application_id),
-                "interviews": db.get("interviews", {}).get(a.application_id, []),
+                "interviews": Interview.list_by_application(a.application_id),
             }
 
         monkeypatch.setattr(Application, "exists", staticmethod(app_exists))
@@ -312,14 +314,77 @@ def fake_db(monkeypatch):
             return {
                 "application": a, "opportunity": opp,
                 "student_name": user.full_name if user else "Student",
+                "student_user_id": profile.user_id if profile else None,
                 "student_profile": profile,
                 "cv": CV.find_by_id(a.cv_id) if a.cv_id else None,
                 "history": hist_list(a.application_id),
-                "interviews": db.get("interviews", {}).get(a.application_id, []),
+                "interviews": Interview.list_by_application(a.application_id),
             }
 
+        def app_change_status(application_id, new_status, changed_by, change_note=None):
+            a = db["applications"].get(application_id)
+            if a is None:
+                raise ValueError("Application not found.")
+            old_status = a.current_status
+            if not Application.is_transition_allowed(old_status, new_status):
+                raise ValueError("Invalid application status transition.")
+            a.current_status = new_status
+            hist_add(application_id, old_status, new_status, changed_by, change_note or None)
+            return old_status, new_status
+
+        monkeypatch.setattr(Application, "change_status", staticmethod(app_change_status))
         monkeypatch.setattr(Application, "list_by_opportunity", staticmethod(app_list_by_opportunity))
         monkeypatch.setattr(Application, "find_detail_for_employer", staticmethod(app_detail_for_employer))
+
+        def iv_find_by_id(interview_id):
+            return db["interviews"].get(interview_id)
+
+        def iv_list_by_application(application_id):
+            items = [iv for iv in db["interviews"].values() if iv.application_id == application_id]
+            items.sort(key=lambda x: (x.scheduled_at or datetime.min, x.interview_id), reverse=True)
+            return items
+
+        def iv_schedule(application_id, scheduled_at, mode, meeting_details=None):
+            iid = len(db["interviews"]) + 1
+            db["interviews"][iid] = Interview(
+                interview_id=iid,
+                application_id=application_id,
+                scheduled_at=scheduled_at,
+                mode=mode,
+                meeting_details=meeting_details,
+                status="scheduled",
+                created_at=datetime.now(),
+            )
+            return iid
+
+        def iv_reschedule(interview_id, new_scheduled_at, mode, meeting_details=None):
+            old = db["interviews"].get(interview_id)
+            if old is None:
+                raise ValueError("Interview not found.")
+            old.status = "rescheduled"
+            iid = len(db["interviews"]) + 1
+            db["interviews"][iid] = Interview(
+                interview_id=iid,
+                application_id=old.application_id,
+                replaces_interview_id=interview_id,
+                scheduled_at=new_scheduled_at,
+                mode=mode,
+                meeting_details=meeting_details,
+                status="scheduled",
+                created_at=datetime.now(),
+            )
+            return iid
+
+        def iv_cancel(interview_id):
+            iv = db["interviews"].get(interview_id)
+            if iv is not None:
+                iv.status = "cancelled"
+
+        monkeypatch.setattr(Interview, "find_by_id", staticmethod(iv_find_by_id))
+        monkeypatch.setattr(Interview, "list_by_application", staticmethod(iv_list_by_application))
+        monkeypatch.setattr(Interview, "schedule", staticmethod(iv_schedule))
+        monkeypatch.setattr(Interview, "reschedule", staticmethod(iv_reschedule))
+        monkeypatch.setattr(Interview, "cancel", staticmethod(iv_cancel))
         monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
         monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
 

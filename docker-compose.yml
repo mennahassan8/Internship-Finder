@@ -8,8 +8,6 @@ services:
       - db_data:/var/lib/mysql
       - ./src/database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./src/database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-      - ./src/database/seed_employer.sql:/docker-entrypoint-initdb.d/03_seed_employer.sql:ro
-      - ./src/database/seed_cv_applications.sql:/docker-entrypoint-initdb.d/04_seed_cv_applications.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1 FROM icp_db.users LIMIT 1'"]
       interval: 5s

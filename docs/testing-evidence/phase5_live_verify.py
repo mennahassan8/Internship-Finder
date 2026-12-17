@@ -61,8 +61,8 @@ def main():
         run_sql_file(conn, "schema.sql")
         run_sql_file(conn, "seed.sql")
         run_sql_file(conn, "seed.sql")
-        run_sql_file(conn, "migrations/005_reports_and_report_fk.sql")
-        run_sql_file(conn, "migrations/005_reports_and_report_fk.sql")
+        run_sql_file(conn, "migrations/006_reports_and_report_fk.sql")
+        run_sql_file(conn, "migrations/006_reports_and_report_fk.sql")
         with conn.cursor() as cur:
             cur.execute(f"SELECT COUNT(*) FROM {SCRATCH_DB}.users")
             check("seed run twice does not duplicate users", cur.fetchone()[0] == 9)

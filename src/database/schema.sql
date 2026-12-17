@@ -125,17 +125,19 @@ CREATE TABLE IF NOT EXISTS application_status_history (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS interviews (
-    interview_id    INT AUTO_INCREMENT PRIMARY KEY,
-    application_id  INT NOT NULL,
-    scheduled_at    DATETIME NOT NULL,
-    mode            ENUM('online','in_person','phone') NOT NULL,
-    meeting_details VARCHAR(255) NULL,
-    status          ENUM('scheduled','rescheduled','cancelled') NOT NULL DEFAULT 'scheduled',
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_interviews_application FOREIGN KEY (application_id)
+    interview_id          INT AUTO_INCREMENT PRIMARY KEY,
+    application_id        INT NOT NULL,
+    replaces_interview_id INT NULL,
+    scheduled_at          DATETIME NOT NULL,
+    mode                  ENUM('online','in_person','phone') NOT NULL,
+    meeting_details       VARCHAR(255) NULL,
+    status                ENUM('scheduled','rescheduled','cancelled') NOT NULL DEFAULT 'scheduled',
+    created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_interview_application FOREIGN KEY (application_id)
         REFERENCES applications(application_id) ON DELETE CASCADE,
-    INDEX idx_interviews_application (application_id, scheduled_at)
+    CONSTRAINT fk_interview_replaces FOREIGN KEY (replaces_interview_id)
+        REFERENCES interviews(interview_id) ON DELETE SET NULL,
+    INDEX idx_interview_app (application_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS saved_opportunities (
