@@ -1,14 +1,24 @@
 # Internship & Career Portal (ICP)
 
 A university internship and career portal built with Flask 3, PyMySQL (raw SQL)
-and server-rendered Jinja templates. The code follows MVC:
+and server-rendered Jinja templates.
 
-- `src/app/models/` — database access and validation
+**Team 05 (CSAI 203 — Fall 2026):**
+- **Rozina Ahmed Reda** (`202400970`)
+- **Fedaa Attia** (`202401718`)
+- **Nehal Sallam** (`202401945`)
+- **Menna Hassan** (`202400939`)
+
+The codebase follows MVC and the required repository layout:
+
+- `src/app/models/` — database access and business rules
 - `src/app/controllers/` — blueprints and routes
-- `src/app/views/` — Jinja templates
-- `src/app/static/` — CSS
+- `src/app/views/` — Jinja2 templates
+- `src/app/static/` — CSS and client scripts
 - `src/database/` — schema, migrations and seed data
 - `tests/` — pytest suite (in-memory stand-ins, no live database needed)
+- `docs/` — SRS, Design Document, Final Report, testing evidence, and demo script
+- `deployment/` — Docker and local setup guides (`Dockerfile`, `docker-compose.yml` in root)
 
 ## Requirements
 
@@ -145,6 +155,17 @@ Rules implemented:
   `Application` and initial `ApplicationStatusHistory` row atomically.
 - **FR-20** — Lists applications with status badges and provides chronological status
   timeline, attached CV download, cover message, and interview details.
+- **FR-22** — Employers transition applications along `Submitted -> Under Review -> Shortlisted | Rejected -> Accepted | Rejected` with audit history and student notifications (`POST /employer/applications/<id>/status`).
+- **FR-23 & FR-24** — Employers schedule future interviews for shortlisted applicants (`GET/POST /employer/applications/<id>/interviews/new`), reschedule (`GET/POST /employer/interviews/<id>/reschedule`, keeping history via `replaces_interview_id`), or cancel (`POST /employer/interviews/<id>/cancel`), notifying the student on each event.
+
+## Documentation & Evidence
+
+- [SRS](docs/CSAI203_SRS_Team05_202400939%20(1).pdf) and [Design Document](docs/CSAI203_Design_Team05_202400939.pdf)
+- [Docker Deployment Guide](deployment/DOCKER.md) and [Local Setup Guide](deployment/SETUP.md)
+- [NFR-01 Search Performance Evidence](docs/testing-evidence/nfr01_search_perf_results.md)
+- [NFR-02 Security Evidence](docs/testing-evidence/NFR-02-security.md)
+- [NFR-04 & NFR-05 Evidence](docs/testing-evidence/NFR-04-NFR-05-evidence.md)
+- [Phase 5 Demo Script](docs/DEMO_SCRIPT.md)
 
 ## Tests
 

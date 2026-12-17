@@ -1,0 +1,118 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 4974 >>
+stream
+0.10 0.25 0.43 rg BT /F2 22 Tf 54 787 Td (Phase 4 Individual Contribution Report) Tj ET
+0.13 0.17 0.23 rg BT /F2 9.6 Tf 54 749 Td (Project: Internship & Career Portal Contributor: Menna Contribution: CV management and student applications Requirements: FR-05, FR-06, FR-19, FR-20 Branch reviewed: feature/cv-applications \(befa380\) Date: 5 December 2026) Tj ET
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 728 Td (1. Overview) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 705 Td (This report documents Menna's CV management and student-application work as implemented) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 691 Td (in the current feature/cv-applications branch. The feature lets students maintain an) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 677 Td (active CV, browse open opportunities, submit applications, and review application status) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 663 Td (and related details. The scope is identified in the CV/application migration and the) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 649 Td (project README.) Tj ET
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 628 Td (2. Implemented functionality) Tj ET
+0.16 0.22 0.30 rg BT /F2 11 Tf 54 602 Td (CV management  FR-05 and FR-06) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 585 Td (- Students can upload, replace, and remove an active CV through the student CV) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 570 Td (pages.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 554 Td (- Upload validation accepts PDF files only, rejects empty or malformed files,) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 539 Td (and enforces a 5 MB maximum. The filename is normalized before it is stored.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 523 Td (- CV files are stored under the configured upload directory, outside the) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 508 Td (publicly served static/ directory. Database records retain the file metadata and storage) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 494 Td (reference.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 478 Td (- Replacing or removing the active CV does not change the CV already attached) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 463 Td (to a submitted application.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 447 Td (- Downloads require authentication and are limited to the owning student or an) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 432 Td (employer who owns an opportunity associated with an application using that CV. Other) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 418 Td (users are denied access.) Tj ET
+0.16 0.22 0.30 rg BT /F2 11 Tf 54 399 Td (Applying to opportunities  FR-19) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 382 Td (Before creating an application, the server verifies that the opportunity is available) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 368 Td (and open, the student profile is complete, an active CV exists, the student confirms) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 354 Td (eligibility, the cover message is within its length limit, and the student has not) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 340 Td (already applied.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 324 Td (On successful submission, the application and its initial submitted status history entry) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 310 Td (are written in one database transaction. A duplicate application is also prevented by) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 296 Td (the database's unique student/opportunity constraint, in addition to the application-) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 282 Td (level check.) Tj ET
+0.16 0.22 0.30 rg BT /F2 11 Tf 54 263 Td (Application history and details  FR-20) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 246 Td (Students can browse open opportunities, see which ones they have applied to, review) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 232 Td (their application history, and open an individual application detail page. The detail) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 218 Td (page presents the attached CV, cover message, status timeline, opportunity information,) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 204 Td (and available interview details. Recent applications and their statuses are also) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 190 Td (integrated with the student dashboard.) Tj ET
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 169 Td (3. Data and integration) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 146 Td (The implementation is registered through the Flask application and uses the existing) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 132 Td (student profile, opportunity, and authentication components. The database migration) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 118 Td (creates CV, application, and status-history tables with foreign keys, status) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 104 Td (constraints, indexes, and a uniqueness constraint for each student/opportunity pair. The) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 90 Td (project README documents the routes, database setup, and demo workflow.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 2523 >>
+stream
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 790 Td (4. Verification) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 767 Td (The focused test command was:) Tj ET
+0.20 0.24 0.29 rg BT /F3 8.6 Tf 62 751 Td (.\\venv\\Scripts\\python.exe -m pytest tests\\test_cv_applications.py -q) Tj ET
+0.13 0.17 0.23 rg BT /F2 9.6 Tf 54 737 Td (Result: 13 tests passed.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 721 Td (The tests cover PDF validation and size boundaries, CV upload/replacement/ removal,) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 707 Td (preservation of previously submitted CVs, download permissions, application eligibility) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 693 Td (and duplicate handling, status history, history and detail privacy, suspended accounts,) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 679 Td (and CSRF protection.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 663 Td (These tests use in-memory stand-ins and do not connect to a live MySQL database.) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 649 Td (Accordingly, the result verifies the focused automated test suite, not a production) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 635 Td (database deployment or a manual browser acceptance test.) Tj ET
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 614 Td (5. Conclusion) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 591 Td (The current branch contains the documented CV management and student application flows) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 577 Td (for FR-05, FR-06, FR-19, and FR-20. The focused automated tests pass, including the main) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 54 563 Td (validation, access-control, persistence-flow, and history cases covered by the suite.) Tj ET
+0.10 0.25 0.43 rg BT /F2 14 Tf 54 542 Td (6. Relevant implementation files) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 519 Td (- src/app/controllers/cv_controller.py) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 504 Td (- src/app/controllers/application_controller.py) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 489 Td (- src/app/models/cv.py) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 474 Td (- src/app/models/application.py) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 459 Td (- src/app/models/application_status_history.py) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 444 Td (- src/app/views/cv/) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 429 Td (- src/app/views/applications/) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 414 Td (- src/database/migrations/002_cv_applications.sql) Tj ET
+0.13 0.17 0.23 rg BT /F1 9.6 Tf 61 399 Td (- tests/test_cv_applications.py) Tj ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000340 00000 n 
+0000000486 00000 n 
+0000005512 00000 n 
+0000005658 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+8233
+%%EOF

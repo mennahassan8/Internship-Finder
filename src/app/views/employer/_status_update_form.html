@@ -1,0 +1,30 @@
+{% if allowed_next_statuses %}
+  <form method="post" action="{{ url_for('applicant_review.update_status', application_id=application.application_id) }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="new_status">Next status <span class="req">*</span></label>
+      <select id="new_status" name="new_status" class="{{ 'invalid' if status_error is defined and status_error }}" required>
+        {% for next_st in allowed_next_statuses %}
+          <option value="{{ next_st }}">{{ status_labels.get(next_st, next_st|replace('_', ' ')|title) }}</option>
+        {% endfor %}
+      </select>
+      {% if status_error is defined and status_error %}
+        <p class="field-error">{{ status_error }}</p>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label for="change_note">Note for history (optional)</label>
+      <input id="change_note" name="change_note" type="text" maxlength="255"
+             placeholder="e.g. Strong Python &amp; Flask project experience">
+    </div>
+
+    <button class="btn" type="submit">Update status</button>
+  </form>
+{% else %}
+  <p class="employer-status-note" style="margin: 0 0 8px;">
+    Current stage: <strong>{{ application.status_label() }}</strong>
+  </p>
+  <p class="cv-hint" style="margin: 0;">This application is in a terminal status and can no longer be changed.</p>
+{% endif %}

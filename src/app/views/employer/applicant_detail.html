@@ -137,4 +137,46 @@
     <p class="cv-hint">Submitted on {{ application.submitted_display() }}.</p>
   {% endif %}
 </div>
+
+<div class="card section-card">
+  <div class="section-head">
+    <h2>Interviews</h2>
+    {% if application.current_status == 'shortlisted' and has_endpoint('interview.schedule') %}
+      <a class="btn btn-sm" href="{{ url_for('interview.schedule', application_id=application.application_id) }}">Schedule interview</a>
+    {% endif %}
+  </div>
+
+  {% if interviews %}
+    <ul class="app-list">
+      {% for interview in interviews %}
+        <li>
+          <div>
+            <p class="app-title">{{ interview.mode_label() }} interview · {{ interview.scheduled_display() }}</p>
+            {% if interview.meeting_details %}
+              <p class="app-meta">{{ interview.meeting_details }}</p>
+            {% endif %}
+          </div>
+          <div class="cv-actions-row">
+            <span class="badge {{ interview.status_badge_class() }}">{{ interview.status_label() }}</span>
+            {% if interview.status == 'scheduled' and has_endpoint('interview.reschedule') %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('interview.reschedule', interview_id=interview.interview_id) }}">Reschedule</a>
+              <form class="cv-inline-form" method="post" action="{{ url_for('interview.cancel', interview_id=interview.interview_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger-outline btn-sm" type="submit">Cancel</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="cv-hint" style="margin: 0;">
+      {% if application.current_status == 'shortlisted' %}
+        No interview scheduled yet. Use "Schedule interview" to set a date and format.
+      {% else %}
+        Interviews can be scheduled once the application is Shortlisted.
+      {% endif %}
+    </p>
+  {% endif %}
+</div>
 {% endblock %}
