@@ -1,0 +1,102 @@
+Existing icp_db - Phase 5 migration and Flask verification (2026-12-17)
+=====================================================================
+Backup before changes:
+  D:\CSAI203ProjectSWackups\icp_db_backup_2026-12-17_pre_phase5.sql
+  size 23,765 bytes, sha256 559505cc0126632c2ac530936ba61dca538d87a187c0794453e5c25ba3206da3
+  Restore-tested into a temporary database: all 7 pre-existing tables matched row counts (PASS).
+
+Migration applied without dropping or recreating icp_db:
+  1. src/database/schema.sql (CREATE TABLE IF NOT EXISTS only) created the 5 missing
+     tables: interviews, saved_opportunities, notifications, reports, moderation_actions.
+  2. src/database/migrations/004_reports_and_report_fk.sql ran twice with no errors
+     (idempotent): reports exists, single fk_moderation_report on moderation_actions,
+     opportunities.status includes 'hidden'.
+  Existing 7 tables: columns + data fingerprints identical before/after (no unrelated data changed).
+
+Final icp_db state:
+  12 tables; users 17, student_profiles 5, employer_profiles 9, opportunities 10,
+  cvs 0, applications 1, application_status_history 2, interviews 0, saved_opportunities 0,
+  notifications 0, reports 0, moderation_actions 0.
+  fk_moderation_report: moderation_actions.report_id -> reports.report_id (1 constraint).
+  opportunities.status: enum('draft','published','closed','archived','hidden').
+
+App verification:
+  Part A: Flask server started on existing icp_db; read-only guest/student/employer/admin
+          login and main pages; icp_db checksum snapshot unchanged afterwards.
+  Part B: Flask server started on a throwaway clone of the migrated icp_db; full
+          report -> duplicate/forged rejection -> admin queue/detail -> hide -> dismiss ->
+          close -> archive workflow; existing application preserved; clone dropped.
+
+Smoke tests / pytest run alongside this verification:
+  RUN_MYSQL_SMOKE=1 python -m pytest tests/test_schema_seed_smoke.py -q  -> 2 passed
+  python -m pytest -q                                                    -> 310 passed, 1 skipped
+
+--------------------------------------------------------------------------------
+
+=== PART A: Flask app on existing icp_db (read-only) ===
+[PASS] A1 guest public search 200
+[PASS] A2 public search shows open listings from icp_db
+[PASS] A3 archived/expired listings absent from public search
+[PASS] A4 guest can view public listing detail
+[PASS] A5 guest /admin/reports redirects to login
+[PASS] A6 guest report form redirects to login
+[PASS] A7 student login (maya@university.edu) succeeds
+[PASS] A8 student GET /student/dashboard 200
+[PASS] A8 student GET /student/applications/opportunities 200
+[PASS] A8 student GET /student/applications 200
+[PASS] A8 student GET /student/profile 200
+[PASS] A8 student GET /notifications/ 200
+[PASS] A8 student GET /opportunities/1 200
+[PASS] A8 student GET /opportunities/1/report 200
+[PASS] A9 employer login (hr@brightworks.com) succeeds
+[PASS] A10 employer GET /home 200
+[PASS] A10 employer GET /employer/listings 200
+[PASS] A10 employer GET /employer/listings 200
+[PASS] A10 employer GET /employer/listings/1/edit 200
+[PASS] A10 employer GET /employer/profile 200
+[PASS] A10 employer GET /notifications/ 200
+[PASS] A11 employer archived tab renders
+[PASS] A12 admin login (admin@icp.edu) succeeds
+[PASS] A13 admin GET /admin/reports 200
+[PASS] A13 admin GET /admin/employers 200
+[PASS] A13 admin GET /admin/accounts 200
+[PASS] A13 admin GET /notifications/ 200
+[PASS] A14 existing icp_db unchanged after read-only app checks
+
+=== PART B: full Phase 5 write workflow on clone icp_phase5_clone_verify_21288 ===
+[PASS] B1 guest report -> redirect to login
+[PASS] B2 student login on clone
+[PASS] B3 student report form 200
+[PASS] B4 report submitted confirmation
+[PASS] B5 report row open/suspicious_scam/reporter 2/opp 1
+[PASS] B6 duplicate open report refused
+[PASS] B7 forged reason rejected with 400 and not stored
+[PASS] B8 admin queue shows report details
+[PASS] B9 admin detail shows listing Published badge + public link (regression fix)
+[PASS] B10 hide flash + queue redirect
+[PASS] B11 report actioned with resolved_at
+[PASS] B12 listing 1 hidden
+[PASS] B13 moderation action hide_listing recorded with admin/report/opp/note
+[PASS] B14 employer user 5 notified listing_hidden
+[PASS] B15 hidden listing returns 404 publicly
+[PASS] B16 hidden listing absent from public search
+[PASS] B17 employer listing manager shows hidden explanation
+[PASS] B18 hidden listing edit refused
+[PASS] B19 hidden listing close refused
+[PASS] B20 hidden listing archive refused
+[PASS] B21 employer notification center shows listing_hidden message
+[PASS] B22 second report created open
+[PASS] B23 queue lists second report
+[PASS] B24 dismiss flash
+[PASS] B25 report dismissed with resolved_at, listing stays published
+[PASS] B26 dismiss_report audit recorded, no extra notification
+[PASS] B27 resolved reports leave the open queue
+[PASS] B28 close listing 2 succeeds
+[PASS] B29 closed listing publicly viewable with Closed badge
+[PASS] B30 archive closed listing 2 succeeds
+[PASS] B31 archived listing returns 404 publicly
+[PASS] B32 archived tab lists Data Analyst Intern
+[PASS] B33 existing application 1 preserved after close+archive
+[PASS] C1 real icp_db still has 0 reports/actions/notifications and original rows
+
+SUMMARY: 62 passed, 0 failed, 62 total

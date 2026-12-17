@@ -132,8 +132,19 @@
 ### Remaining manual tasks (not done, do not fabricate)
 1. Run the 4-tester usability sessions with `docs/testing-evidence/nfr03/usability-test-sheet.md` and record real results (keep blank until conducted).
 2. Capture the placeholder screenshots listed in the report: closed listing public detail, Archived tab, employer hidden listing + notification center, registration/login validation errors.
-3. Apply migration 004 (and 003 if needed) to the existing local `icp_db`, or recreate it from `schema.sql` + `seed.sql`.
+3. ~~Apply migration 004 (and 003 if needed) to the existing local `icp_db`~~ — **done 2026-12-17**, see "Existing local icp_db migration" below.
 4. Team review / PR creation and merge — not done (no push, no PR, no merge per instructions).
+
+### Existing local icp_db migration (2026-12-17)
+- **Backup first:** `D:\CSAI203ProjectSW\backups\icp_db_backup_2026-12-17_pre_phase5.sql` (23,765 bytes, sha256 `559505cc0126632c2ac530936ba61dca538d87a187c0794453e5c25ba3206da3`); restore-tested into a temporary database with matching row counts for all 7 pre-existing tables.
+- **What was missing:** the existing `icp_db` had 7 tables (17 users, 5 student profiles, 9 employer profiles, 10 opportunities, 1 application, 2 status-history rows), Phase 4 employer columns and the `hidden` status already present, but no `reports`, `moderation_actions`, `notifications`, `interviews` or `saved_opportunities`.
+- **Applied non-destructively:** ran `src/database/schema.sql` (pure `CREATE TABLE IF NOT EXISTS`) to add only the 5 missing empty tables, then ran `src/database/migrations/004_reports_and_report_fk.sql` twice (idempotent, no errors) to confirm the reports table, the single `fk_moderation_report` constraint and the `hidden` status. No seed was run against the existing database. Existing tables' columns and per-column data fingerprints were identical before/after; no records were deleted or modified.
+- **Verification:** `docs/testing-evidence/icp-db-migration-results.txt` records **62/62 checks passed**:
+  - Part A (28 checks): real Flask server started on the existing `icp_db`; guest, student (`maya@university.edu`), employer (`hr@brightworks.com`) and admin (`admin@icp.edu`) logins and main pages returned 200 with expected content; checksum snapshot of `icp_db` unchanged afterwards.
+  - Part B (33 checks): full FR-27/28 and FR-12/13 write workflow executed on a throwaway clone of the migrated `icp_db` (report → duplicate/forged rejection → admin queue/detail → hide → employer hidden read-only + notification → second report dismissed → close → archive with existing application preserved); clone dropped afterwards.
+  - C1: real `icp_db` still has 0 reports / 0 moderation actions / 0 notifications and its original 17 users, 10 opportunities and 1 application.
+- **Compatibility:** existing `icp_db` is now fully compatible with the Phase 5 implementation (12 tables, FK, hidden enum). Smoke test `RUN_MYSQL_SMOKE=1 python -m pytest tests/test_schema_seed_smoke.py -q` → 2 passed; full suite → 310 passed, 1 skipped.
+
 
 ### Required teammate updates
 - **Menna (README):** `README.md` lines ~57–63 still refer to removed `seed_employer.sql` and `seed_cv_applications.sql`. Update to run only `schema.sql` + `seed.sql`, mention migration `004_reports_and_report_fk.sql` for existing DBs, new `reports` / `moderation_actions` tables, `hidden` status, and `Password123` for all seeded accounts including `admin@icp.edu`. README was not edited.
