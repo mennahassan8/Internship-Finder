@@ -83,13 +83,13 @@
       {% for interview in interviews %}
         <li>
           <div>
-            <p class="app-title">{{ interview.mode|replace('_', ' ')|title }} interview</p>
+            <p class="app-title">{{ interview.mode_label() if interview.mode_label is defined else interview.mode|replace('_', ' ')|title }} interview</p>
             <p class="app-meta">
-              {{ interview.scheduled_at }}
+              {{ interview.scheduled_display() if interview.scheduled_display is defined else interview.scheduled_at }}
               {% if interview.meeting_details %} · {{ interview.meeting_details }}{% endif %}
             </p>
           </div>
-          <span class="badge badge-shortlisted">{{ interview.status|title }}</span>
+          <span class="badge {{ interview.status_badge_class() if interview.status_badge_class is defined else 'badge-shortlisted' }}">{{ interview.status_label() if interview.status_label is defined else interview.status|title }}</span>
         </li>
       {% endfor %}
     </ul>

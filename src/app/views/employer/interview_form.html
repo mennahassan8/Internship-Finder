@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Reschedule interview' if mode_action == 'reschedule' else 'Schedule interview' }}{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cv_applications.css') }}">
+
+<a class="back-link" href="{{ url_for('applicant_review.applicant_detail', application_id=application.application_id) }}">&larr; Back to applicant</a>
+<p class="eyebrow">Interviews</p>
+<h1 class="page-title">{{ 'Reschedule interview' if mode_action == 'reschedule' else 'Schedule interview' }}</h1>
+<p class="page-subtitle">
+  {{ student_name }} · {{ opportunity.title if opportunity else 'Opportunity' }}
+</p>
+
+<div class="card">
+  {% if errors.get('general') %}
+    <div class="alert alert-error" role="alert">{{ errors['general'] }}</div>
+  {% endif %}
+
+  <form method="post"
+        action="{{ url_for('interview.reschedule', interview_id=interview.interview_id) if mode_action == 'reschedule' else url_for('interview.schedule', application_id=application.application_id) }}"
+        novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="scheduled_at">Date and time <span class="req">*</span></label>
+      <input id="scheduled_at" name="scheduled_at" type="datetime-local"
+             value="{{ form.get('scheduled_at', '') }}"
+             class="{{ 'invalid' if errors.get('scheduled_at') }}" required>
+      {% if errors.get('scheduled_at') %}
+        <p class="field-error">{{ errors['scheduled_at'] }}</p>
+      {% endif %}
+      <p class="cv-hint">Must be a future date and time.</p>
+    </div>
+
+    <div class="field">
+      <label for="mode">Interview format <span class="req">*</span></label>
+      <select id="mode" name="mode" class="{{ 'invalid' if errors.get('mode') }}" required>
+        {% for m in modes %}
+          <option value="{{ m }}" {% if form.get('mode', 'online') == m %}selected{% endif %}>{{ mode_labels[m] }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('mode') %}
+        <p class="field-error">{{ errors['mode'] }}</p>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label for="meeting_details">Meeting link, address, or phone (optional)</label>
+      <input id="meeting_details" name="meeting_details" type="text" maxlength="255"
+             placeholder="e.g. https://meet.google.com/abc-defg-hij or Office Room 3B"
+             value="{{ form.get('meeting_details', '') }}"
+             class="{{ 'invalid' if errors.get('meeting_details') }}">
+      {% if errors.get('meeting_details') %}
+        <p class="field-error">{{ errors['meeting_details'] }}</p>
+      {% endif %}
+    </div>
+
+    <div class="editor-actions">
+      <button class="btn" type="submit">
+        {{ 'Save new time' if mode_action == 'reschedule' else 'Schedule interview' }}
+      </button>
+      <a class="btn btn-outline" href="{{ url_for('applicant_review.applicant_detail', application_id=application.application_id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
