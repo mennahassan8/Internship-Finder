@@ -1,0 +1,724 @@
+{
+  "timestamp_utc": "2026-12-17T15:06:50.129192+00:00",
+  "mode": "http",
+  "db_counts": {
+    "published_open_opportunities": 1000,
+    "employer_profiles": 100
+  },
+  "cold_stats": {
+    "total": 30,
+    "under_threshold": 30,
+    "pct_under_threshold": 100.0,
+    "all_http_200": true,
+    "passed": true,
+    "min_sec": 0.005782,
+    "mean_sec": 0.015626,
+    "median_sec": 0.009997,
+    "p95_sec": 0.030893,
+    "max_sec": 0.068339
+  },
+  "warm_stats": {
+    "total": 30,
+    "under_threshold": 30,
+    "pct_under_threshold": 100.0,
+    "all_http_200": true,
+    "passed": true,
+    "min_sec": 0.006417,
+    "mean_sec": 0.0158,
+    "median_sec": 0.010645,
+    "p95_sec": 0.033415,
+    "max_sec": 0.042167
+  },
+  "cold_results": [
+    {
+      "index": 1,
+      "category": "title",
+      "term": "software",
+      "params": {
+        "q": "software",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.068339,
+      "within_threshold": true
+    },
+    {
+      "index": 2,
+      "category": "title",
+      "term": "data analyst",
+      "params": {
+        "q": "data analyst",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.010996,
+      "within_threshold": true
+    },
+    {
+      "index": 3,
+      "category": "title",
+      "term": "marketing",
+      "params": {
+        "q": "marketing",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.02103,
+      "within_threshold": true
+    },
+    {
+      "index": 4,
+      "category": "title",
+      "term": "intern",
+      "params": {
+        "q": "intern",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.009866,
+      "within_threshold": true
+    },
+    {
+      "index": 5,
+      "category": "title",
+      "term": "engineer",
+      "params": {
+        "q": "engineer",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008112,
+      "within_threshold": true
+    },
+    {
+      "index": 6,
+      "category": "title",
+      "term": "design",
+      "params": {
+        "q": "design",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.010129,
+      "within_threshold": true
+    },
+    {
+      "index": 7,
+      "category": "title",
+      "term": "research",
+      "params": {
+        "q": "research",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007195,
+      "within_threshold": true
+    },
+    {
+      "index": 8,
+      "category": "title",
+      "term": "finance",
+      "params": {
+        "q": "finance",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008886,
+      "within_threshold": true
+    },
+    {
+      "index": 9,
+      "category": "title",
+      "term": "support",
+      "params": {
+        "q": "support",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008031,
+      "within_threshold": true
+    },
+    {
+      "index": 10,
+      "category": "title",
+      "term": "python",
+      "params": {
+        "q": "python",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.00974,
+      "within_threshold": true
+    },
+    {
+      "index": 11,
+      "category": "employer",
+      "term": "Vodafone",
+      "params": {
+        "employer": "Vodafone"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.019692,
+      "within_threshold": true
+    },
+    {
+      "index": 12,
+      "category": "employer",
+      "term": "Orange",
+      "params": {
+        "employer": "Orange"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006489,
+      "within_threshold": true
+    },
+    {
+      "index": 13,
+      "category": "employer",
+      "term": "Zewail",
+      "params": {
+        "employer": "Zewail"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.026852,
+      "within_threshold": true
+    },
+    {
+      "index": 14,
+      "category": "employer",
+      "term": "Microsoft",
+      "params": {
+        "employer": "Microsoft"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.005782,
+      "within_threshold": true
+    },
+    {
+      "index": 15,
+      "category": "employer",
+      "term": "Bank",
+      "params": {
+        "employer": "Bank"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008134,
+      "within_threshold": true
+    },
+    {
+      "index": 16,
+      "category": "employer",
+      "term": "Tech",
+      "params": {
+        "employer": "Tech"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.015882,
+      "within_threshold": true
+    },
+    {
+      "index": 17,
+      "category": "employer",
+      "term": "Labs",
+      "params": {
+        "employer": "Labs"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.018116,
+      "within_threshold": true
+    },
+    {
+      "index": 18,
+      "category": "employer",
+      "term": "Consulting",
+      "params": {
+        "employer": "Consulting"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006085,
+      "within_threshold": true
+    },
+    {
+      "index": 19,
+      "category": "skill",
+      "term": "python",
+      "params": {
+        "skill": "python"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.029256,
+      "within_threshold": true
+    },
+    {
+      "index": 20,
+      "category": "skill",
+      "term": "sql",
+      "params": {
+        "skill": "sql"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006755,
+      "within_threshold": true
+    },
+    {
+      "index": 21,
+      "category": "skill",
+      "term": "excel",
+      "params": {
+        "skill": "excel"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008875,
+      "within_threshold": true
+    },
+    {
+      "index": 22,
+      "category": "skill",
+      "term": "communication",
+      "params": {
+        "skill": "communication"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.019053,
+      "within_threshold": true
+    },
+    {
+      "index": 23,
+      "category": "skill",
+      "term": "java",
+      "params": {
+        "skill": "java"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008436,
+      "within_threshold": true
+    },
+    {
+      "index": 24,
+      "category": "skill",
+      "term": "figma",
+      "params": {
+        "skill": "figma"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007436,
+      "within_threshold": true
+    },
+    {
+      "index": 25,
+      "category": "skill",
+      "term": "flask",
+      "params": {
+        "skill": "flask"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.030893,
+      "within_threshold": true
+    },
+    {
+      "index": 26,
+      "category": "skill",
+      "term": "machine learning",
+      "params": {
+        "skill": "machine learning"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.016228,
+      "within_threshold": true
+    },
+    {
+      "index": 27,
+      "category": "deadline",
+      "term": "2026-12-31",
+      "params": {
+        "deadline": "2026-12-31",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006523,
+      "within_threshold": true
+    },
+    {
+      "index": 28,
+      "category": "deadline",
+      "term": "2027-01-31",
+      "params": {
+        "deadline": "2027-01-31",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.028854,
+      "within_threshold": true
+    },
+    {
+      "index": 29,
+      "category": "deadline",
+      "term": "2027-03-01",
+      "params": {
+        "deadline": "2027-03-01",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.020928,
+      "within_threshold": true
+    },
+    {
+      "index": 30,
+      "category": "deadline",
+      "term": "2027-06-30",
+      "params": {
+        "deadline": "2027-06-30",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.016197,
+      "within_threshold": true
+    }
+  ],
+  "warm_results": [
+    {
+      "index": 1,
+      "category": "title",
+      "term": "software",
+      "params": {
+        "q": "software",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008857,
+      "within_threshold": true
+    },
+    {
+      "index": 2,
+      "category": "title",
+      "term": "data analyst",
+      "params": {
+        "q": "data analyst",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.033415,
+      "within_threshold": true
+    },
+    {
+      "index": 3,
+      "category": "title",
+      "term": "marketing",
+      "params": {
+        "q": "marketing",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.021853,
+      "within_threshold": true
+    },
+    {
+      "index": 4,
+      "category": "title",
+      "term": "intern",
+      "params": {
+        "q": "intern",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.030155,
+      "within_threshold": true
+    },
+    {
+      "index": 5,
+      "category": "title",
+      "term": "engineer",
+      "params": {
+        "q": "engineer",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.017911,
+      "within_threshold": true
+    },
+    {
+      "index": 6,
+      "category": "title",
+      "term": "design",
+      "params": {
+        "q": "design",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007164,
+      "within_threshold": true
+    },
+    {
+      "index": 7,
+      "category": "title",
+      "term": "research",
+      "params": {
+        "q": "research",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.009488,
+      "within_threshold": true
+    },
+    {
+      "index": 8,
+      "category": "title",
+      "term": "finance",
+      "params": {
+        "q": "finance",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.016678,
+      "within_threshold": true
+    },
+    {
+      "index": 9,
+      "category": "title",
+      "term": "support",
+      "params": {
+        "q": "support",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007093,
+      "within_threshold": true
+    },
+    {
+      "index": 10,
+      "category": "title",
+      "term": "python",
+      "params": {
+        "q": "python",
+        "sort": "relevance"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008595,
+      "within_threshold": true
+    },
+    {
+      "index": 11,
+      "category": "employer",
+      "term": "Vodafone",
+      "params": {
+        "employer": "Vodafone"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006417,
+      "within_threshold": true
+    },
+    {
+      "index": 12,
+      "category": "employer",
+      "term": "Orange",
+      "params": {
+        "employer": "Orange"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.008946,
+      "within_threshold": true
+    },
+    {
+      "index": 13,
+      "category": "employer",
+      "term": "Zewail",
+      "params": {
+        "employer": "Zewail"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006735,
+      "within_threshold": true
+    },
+    {
+      "index": 14,
+      "category": "employer",
+      "term": "Microsoft",
+      "params": {
+        "employer": "Microsoft"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.042167,
+      "within_threshold": true
+    },
+    {
+      "index": 15,
+      "category": "employer",
+      "term": "Bank",
+      "params": {
+        "employer": "Bank"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.018388,
+      "within_threshold": true
+    },
+    {
+      "index": 16,
+      "category": "employer",
+      "term": "Tech",
+      "params": {
+        "employer": "Tech"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006683,
+      "within_threshold": true
+    },
+    {
+      "index": 17,
+      "category": "employer",
+      "term": "Labs",
+      "params": {
+        "employer": "Labs"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.009443,
+      "within_threshold": true
+    },
+    {
+      "index": 18,
+      "category": "employer",
+      "term": "Consulting",
+      "params": {
+        "employer": "Consulting"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.006932,
+      "within_threshold": true
+    },
+    {
+      "index": 19,
+      "category": "skill",
+      "term": "python",
+      "params": {
+        "skill": "python"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.009634,
+      "within_threshold": true
+    },
+    {
+      "index": 20,
+      "category": "skill",
+      "term": "sql",
+      "params": {
+        "skill": "sql"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007191,
+      "within_threshold": true
+    },
+    {
+      "index": 21,
+      "category": "skill",
+      "term": "excel",
+      "params": {
+        "skill": "excel"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.024878,
+      "within_threshold": true
+    },
+    {
+      "index": 22,
+      "category": "skill",
+      "term": "communication",
+      "params": {
+        "skill": "communication"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.017379,
+      "within_threshold": true
+    },
+    {
+      "index": 23,
+      "category": "skill",
+      "term": "java",
+      "params": {
+        "skill": "java"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.031615,
+      "within_threshold": true
+    },
+    {
+      "index": 24,
+      "category": "skill",
+      "term": "figma",
+      "params": {
+        "skill": "figma"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007573,
+      "within_threshold": true
+    },
+    {
+      "index": 25,
+      "category": "skill",
+      "term": "flask",
+      "params": {
+        "skill": "flask"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.027966,
+      "within_threshold": true
+    },
+    {
+      "index": 26,
+      "category": "skill",
+      "term": "machine learning",
+      "params": {
+        "skill": "machine learning"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.016525,
+      "within_threshold": true
+    },
+    {
+      "index": 27,
+      "category": "deadline",
+      "term": "2026-12-31",
+      "params": {
+        "deadline": "2026-12-31",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.016906,
+      "within_threshold": true
+    },
+    {
+      "index": 28,
+      "category": "deadline",
+      "term": "2027-01-31",
+      "params": {
+        "deadline": "2027-01-31",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.007513,
+      "within_threshold": true
+    },
+    {
+      "index": 29,
+      "category": "deadline",
+      "term": "2027-03-01",
+      "params": {
+        "deadline": "2027-03-01",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.028259,
+      "within_threshold": true
+    },
+    {
+      "index": 30,
+      "category": "deadline",
+      "term": "2027-06-30",
+      "params": {
+        "deadline": "2027-06-30",
+        "sort": "deadline"
+      },
+      "status_code": 200,
+      "elapsed_sec": 0.011656,
+      "within_threshold": true
+    }
+  ]
+}
