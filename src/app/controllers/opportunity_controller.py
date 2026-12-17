@@ -1,4 +1,4 @@
-from flask import (Blueprint, abort, flash, redirect, render_template, request,
+﻿from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
 from ..models.employer_profile import EmployerProfile
@@ -15,7 +15,8 @@ FORM_FIELDS = (
 
 
 def _form_from_request():
-    return {field: request.form.get(field, "").strip() for field in FORM_FIELDS}
+    # whitelist known fields only
+    return {field: request.form.get(field, "") for field in FORM_FIELDS}
 
 
 def _form_from_listing(listing):
@@ -65,19 +66,18 @@ def _render_editor(profile, listing=None, form=None, errors=None, status_code=20
     ), status_code
 
 
-def _form_data_to_kwargs(form):
+def _form_data_to_kwargs(cleaned):
     return {
-        "title": form["title"],
-        "description": form["description"] or None,
-        "type": form["type"] or None,
-        "location": form["location"] or None,
-        "remote_status": form["remote_status"] or None,
-        "required_skills": form["required_skills"] or None,
-        "eligibility": form["eligibility"] or None,
-        "application_instructions": form["application_instructions"] or None,
-        "deadline": form["deadline"] or None,
+        "title": cleaned["title"],
+        "description": cleaned.get("description") or None,
+        "type": cleaned.get("type") or None,
+        "location": cleaned.get("location") or None,
+        "remote_status": cleaned.get("remote_status") or None,
+        "required_skills": cleaned.get("required_skills") or None,
+        "eligibility": cleaned.get("eligibility") or None,
+        "application_instructions": cleaned.get("application_instructions") or None,
+        "deadline": cleaned.get("deadline") or None,
     }
-
 
 @opportunity_bp.route("", methods=["GET"])
 @role_required("employer")
@@ -114,19 +114,21 @@ def create_listing():
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    form = _form_from_request()
+    raw = _form_from_request()
     wants_publish = request.form.get("action") == "publish"
-    errors = Opportunity.validate(
-        form,
+    # Draft save: only title required. Still validate/clean all fields.
+    cleaned, errors = Opportunity.clean(
+        raw,
         require_publish_fields=False,
         require_future_deadline=False,
     )
+    form = {k: (cleaned.get(k) or "") for k in FORM_FIELDS}
     if errors:
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
         return _render_editor(profile, form=form, errors=errors, status_code=400)
 
     opportunity_id = Opportunity.create_draft(
-        profile.employer_profile_id, **_form_data_to_kwargs(form)
+        profile.employer_profile_id, **_form_data_to_kwargs(cleaned)
     )
     listing = Opportunity.find_by_id(opportunity_id)
 
@@ -175,22 +177,23 @@ def update_listing(opportunity_id):
         flash("Only drafts and published listings can be edited.", "error")
         return redirect(url_for("opportunity.listing_manager"))
 
-    form = _form_from_request()
+    raw = _form_from_request()
     wants_publish = request.form.get("action") == "publish" and listing.status == "draft"
     must_be_complete = listing.status == "published" or wants_publish
 
-    errors = Opportunity.validate(
-        form,
+    cleaned, errors = Opportunity.clean(
+        raw,
         require_publish_fields=must_be_complete,
         require_future_deadline=True,
     )
+    form = {k: (cleaned.get(k) or "") for k in FORM_FIELDS}
     if errors:
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
         return _render_editor(
             profile, listing=listing, form=form, errors=errors, status_code=400
         )
 
-    listing.update(**_form_data_to_kwargs(form))
+    listing.update(**_form_data_to_kwargs(cleaned))
 
     # Re-read so a publish decision uses the values just stored.
     listing = Opportunity.find_by_id(opportunity_id)

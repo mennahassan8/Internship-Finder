@@ -1,6 +1,10 @@
-from datetime import date
+﻿from datetime import date
 
 from ..db import get_db
+from ..utils.validators import (
+    OPPORTUNITY_TYPES, REMOTE_OPTIONS, TITLE_MAX,
+    validate_opportunity as _validate_opportunity,
+)
 
 STATUSES = ("draft", "published", "closed", "archived", "hidden")
 STATUS_LABELS = {
@@ -17,7 +21,7 @@ STATUS_BADGES = {
     "archived": "badge-neutral",
     "hidden": "badge-neutral",
 }
-TYPES = ("internship", "full_time", "part_time", "training", "other")
+TYPES = OPPORTUNITY_TYPES
 TYPE_LABELS = {
     "internship": "Internship",
     "full_time": "Full-time",
@@ -25,7 +29,7 @@ TYPE_LABELS = {
     "training": "Training",
     "other": "Other",
 }
-REMOTE_OPTIONS = ("on_site", "remote", "hybrid")
+REMOTE_OPTIONS = REMOTE_OPTIONS
 REMOTE_LABELS = {
     "on_site": "On-site",
     "remote": "Remote",
@@ -33,8 +37,8 @@ REMOTE_LABELS = {
 }
 EDITABLE_STATUSES = ("draft", "published")
 
-TITLE_LIMIT = 150
-LOCATION_LIMIT = 120
+TITLE_LIMIT = TITLE_MAX
+LOCATION_LIMIT = 100
 LONG_FIELD_LIMIT = 5000
 
 OPPORTUNITY_COLUMNS = (
@@ -60,7 +64,6 @@ def _text(value):
 
 
 def _as_date(value):
-    
     if not value:
         return None
     if isinstance(value, date):
@@ -97,7 +100,6 @@ class Opportunity:
         self.created_at = created_at
         self.updated_at = updated_at
 
-    
     def status_label(self):
         return STATUS_LABELS.get(self.status, (self.status or "draft").title())
 
@@ -114,7 +116,6 @@ class Opportunity:
         return self.status in EDITABLE_STATUSES
 
     def is_open(self):
-       
         due = _as_date(self.deadline)
         return self.status == "published" and due is not None and due >= date.today()
 
@@ -127,71 +128,31 @@ class Opportunity:
             return ""
         return self.published_at.strftime("%d %b %Y")
 
-    
+    @staticmethod
+    def clean(data, require_publish_fields=False, require_future_deadline=False):
+        cleaned, errors = _validate_opportunity(
+            data,
+            require_publish_fields=require_publish_fields,
+            require_future_deadline=require_future_deadline,
+        )
+        # normalize empties to None for DB
+        for key in ("description", "type", "location", "remote_status", "eligibility",
+                    "required_skills", "application_instructions", "deadline"):
+            if cleaned.get(key) == "":
+                cleaned[key] = None
+        return cleaned, errors
 
     @staticmethod
     def validate(data, require_publish_fields=False, require_future_deadline=False):
-        
-        errors = {}
-        title = _text(data.get("title"))
-        if not title:
-            errors["title"] = "Title is required."
-        elif len(title) > TITLE_LIMIT:
-            errors["title"] = f"Title must be at most {TITLE_LIMIT} characters."
-
-        location = _text(data.get("location"))
-        if len(location) > LOCATION_LIMIT:
-            errors["location"] = f"Location must be at most {LOCATION_LIMIT} characters."
-
-        for field, label in (
-            ("description", "Description"),
-            ("required_skills", "Required skills"),
-            ("eligibility", "Eligibility"),
-            ("application_instructions", "Application instructions"),
-        ):
-            if len(_text(data.get(field))) > LONG_FIELD_LIMIT:
-                errors[field] = f"{label} must be at most {LONG_FIELD_LIMIT} characters."
-
-        job_type = _text(data.get("type"))
-        if job_type and job_type not in TYPES:
-            errors["type"] = "Choose a valid opportunity type."
-
-        remote = _parse_remote(data.get("remote_status"))
-        if remote and remote not in REMOTE_OPTIONS:
-            errors["remote_status"] = "Choose a valid work arrangement."
-
-        deadline_text = _text(data.get("deadline"))
-        deadline = None
-        if deadline_text:
-            deadline = _as_date(deadline_text)
-            if deadline is None:
-                errors["deadline"] = "Enter a valid deadline (YYYY-MM-DD)."
-            elif require_future_deadline and deadline <= date.today():
-                errors["deadline"] = "Deadline must be in the future."
-
-        if require_publish_fields:
-            if not _text(data.get("description")):
-                errors["description"] = "Description is required to publish."
-            if not job_type:
-                errors["type"] = "Opportunity type is required to publish."
-            if not remote:
-                errors["remote_status"] = "Work arrangement is required to publish."
-            if not location and remote != "remote":
-                errors["location"] = "Location is required unless the role is remote."
-            if not _text(data.get("required_skills")):
-                errors["required_skills"] = "Required skills are required to publish."
-            if not _text(data.get("eligibility")):
-                errors["eligibility"] = "Eligibility is required to publish."
-            if not _text(data.get("application_instructions")):
-                errors["application_instructions"] = (
-                    "Application instructions are required to publish."
-                )
-            if not deadline_text:
-                errors["deadline"] = "Deadline is required to publish."
+        _, errors = Opportunity.clean(
+            data,
+            require_publish_fields=require_publish_fields,
+            require_future_deadline=require_future_deadline,
+        )
         return errors
 
     def publish_errors(self):
-        return Opportunity.validate(
+        cleaned, errors = Opportunity.clean(
             {
                 "title": self.title,
                 "description": self.description,
@@ -206,8 +167,7 @@ class Opportunity:
             require_publish_fields=True,
             require_future_deadline=True,
         )
-
-
+        return errors
     @staticmethod
     def create_draft(employer_profile_id, title, description=None, type=None,
                      location=None, remote_status=None, eligibility=None,
@@ -250,7 +210,6 @@ class Opportunity:
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):
-       
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
@@ -285,7 +244,6 @@ class Opportunity:
             )
         db.commit()
 
-
     @staticmethod
     def _organization_from_row(row):
         return {
@@ -318,7 +276,6 @@ class Opportunity:
 
     @staticmethod
     def list_published():
-       
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
@@ -390,7 +347,6 @@ class Opportunity:
 
     @staticmethod
     def find_public(opportunity_id):
-        
         db = get_db()
         with db.cursor() as cur:
             cur.execute(

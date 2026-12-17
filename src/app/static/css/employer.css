@@ -111,3 +111,11 @@
   .listing-actions .inline-form { flex: 1 1 auto; }
   .listing-actions .inline-form .btn { width: 100%; }
 }
+
+
+/* validation hints (Part 1) */
+.field-hint {
+  color: #64748b;
+  font-size: .82rem;
+  margin: 6px 0 0;
+}

@@ -24,25 +24,30 @@
   </div>
 {% endif %}
 
-{% macro text_field(name, label, placeholder='', required=False, maxlength=100, type='text') %}
+{% macro text_field(name, label, placeholder='', required=False, maxlength=100, minlength=0, type='text', pattern='', title_attr='') %}
   <div class="field">
     <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
     <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
-           maxlength="{{ maxlength }}" value="{{ form.get(name, '') }}"
+           maxlength="{{ maxlength }}"{% if minlength %} minlength="{{ minlength }}"{% endif %}
+           value="{{ form.get(name, '') }}"
            class="{{ 'invalid' if errors.get(name) }}"
-           {% if errors.get(name) %}aria-invalid="true"{% endif %}>
-    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+           {% if pattern %}pattern="{{ pattern }}"{% endif %}
+           {% if title_attr %}title="{{ title_attr }}"{% endif %}
+           {% if required %}required{% endif %}
+           {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
   </div>
 {% endmacro %}
 
-{% macro area_field(name, label, placeholder='', required=False, maxlength=5000) %}
+{% macro area_field(name, label, placeholder='', required=False, maxlength=5000, minlength=0) %}
   <div class="field">
     <label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
     <textarea id="{{ name }}" name="{{ name }}" rows="5" placeholder="{{ placeholder }}"
-              maxlength="{{ maxlength }}"
+              maxlength="{{ maxlength }}"{% if minlength %} minlength="{{ minlength }}"{% endif %}
               class="{{ 'invalid' if errors.get(name) }}"
-              {% if errors.get(name) %}aria-invalid="true"{% endif %}>{{ form.get(name, '') }}</textarea>
-    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+              {% if required %}required{% endif %}
+              {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>{{ form.get(name, '') }}</textarea>
+    {% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
   </div>
 {% endmacro %}
 
@@ -51,36 +56,45 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     {{ text_field('organization_name', 'Organization name', 'Northstar Labs',
-                  required=True, maxlength=150) }}
+                  required=True, maxlength=100, minlength=2,
+                  title_attr='2-100 characters and must include at least one letter.') }}
     {{ text_field('industry', 'Industry', 'Technology',
-                  required=True, maxlength=100) }}
+                  required=True, maxlength=60, minlength=2,
+                  title_attr='2-60 characters and must include at least one letter.') }}
     {{ text_field('location', 'Location', 'Cairo, Egypt',
-                  required=True, maxlength=120) }}
+                  required=True, maxlength=100, minlength=2,
+                  title_attr='2-100 characters and must include at least one letter.') }}
 
     <div class="field-row">
       {{ text_field('contact_email', 'Contact email', 'hr@example.com',
-                    required=True, maxlength=120, type='email') }}
+                    required=True, maxlength=120, type='email',
+                    title_attr='Enter a valid work email address (for example name@example.com).') }}
       {{ text_field('contact_phone', 'Contact phone', '+20 100 000 0000',
-                    maxlength=30, type='tel') }}
+                    maxlength=40, type='tel',
+                    pattern='[+0-9()\-\s]{7,25}',
+                    title_attr='7-15 digits. You may use +, spaces, hyphens, or parentheses.') }}
     </div>
 
-    {{ text_field('website', 'Website (optional)', 'https://...',
-                  maxlength=255, type='url') }}
+    {{ text_field('website', 'Website (optional)', 'https://example.com',
+                  maxlength=255, type='url',
+                  title_attr='Use a full http:// or https:// URL.') }}
 
     <div class="field">
       <label for="organization_size">Organization size (optional)</label>
       <select id="organization_size" name="organization_size"
-              class="{{ 'invalid' if errors.get('organization_size') }}">
+              class="{{ 'invalid' if errors.get('organization_size') }}"
+              {% if errors.get('organization_size') %}aria-invalid="true" aria-describedby="organization_size-error"{% endif %}>
         <option value="">Select organization size</option>
         {% for option in size_options %}
           <option value="{{ option }}" {{ 'selected' if form.get('organization_size') == option }}>{{ option }}</option>
         {% endfor %}
       </select>
-      {% if errors.get('organization_size') %}<p class="field-error">{{ errors['organization_size'] }}</p>{% endif %}
+      {% if errors.get('organization_size') %}<p class="field-error" id="organization_size-error">{{ errors['organization_size'] }}</p>{% endif %}
     </div>
 
     {{ area_field('description', 'About the organization',
-                  'Describe your organization...', required=True) }}
+                  'Describe your organization, mission, and what students can expect.',
+                  required=True, maxlength=1000, minlength=20) }}
 
     <button class="btn" type="submit">Save changes</button>
   </form>

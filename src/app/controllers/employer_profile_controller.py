@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+﻿from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from ..models.employer_profile import SIZE_OPTIONS, EmployerProfile
 from ..services.auth_service import role_required
@@ -17,15 +17,16 @@ def _profile_form(profile):
     }
 
 
-def _profile_kwargs(form):
+def _profile_kwargs(cleaned):
+    # only known fields; empty optionals -> None
     return {
-        "description": form["description"] or None,
-        "industry": form["industry"] or None,
-        "location": form["location"] or None,
-        "contact_email": form["contact_email"] or None,
-        "contact_phone": form["contact_phone"] or None,
-        "website": form["website"] or None,
-        "organization_size": form["organization_size"] or None,
+        "description": cleaned.get("description") or None,
+        "industry": cleaned.get("industry") or None,
+        "location": cleaned.get("location") or None,
+        "contact_email": cleaned.get("contact_email") or None,
+        "contact_phone": cleaned.get("contact_phone") or None,
+        "website": cleaned.get("website") or None,
+        "organization_size": cleaned.get("organization_size") or None,
     }
 
 
@@ -45,9 +46,13 @@ def show_profile():
 @employer_profile_bp.route("/profile", methods=["POST"])
 @role_required("employer")
 def save_profile():
-    form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}
-    errors = EmployerProfile.validate(form)
+    # Whitelist: only known fields are read; anything else is ignored.
+    raw = {field: request.form.get(field, "") for field in PROFILE_FIELDS}
+    cleaned, errors = EmployerProfile.clean(raw)
     profile = EmployerProfile.find_by_user_id(session["user_id"])
+
+    # Keep entered (cleaned/normalized) values in the form on error.
+    form = {field: (cleaned.get(field) or "") for field in PROFILE_FIELDS}
 
     if errors:
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
@@ -62,15 +67,15 @@ def save_profile():
     if profile is None:
         EmployerProfile.create(
             session["user_id"],
-            form["organization_name"],
-            **_profile_kwargs(form),
+            cleaned["organization_name"],
+            **_profile_kwargs(cleaned),
         )
         flash("Organization profile saved. It is pending approval.", "success")
     else:
         EmployerProfile.update(
             session["user_id"],
-            form["organization_name"],
-            **_profile_kwargs(form),
+            cleaned["organization_name"],
+            **_profile_kwargs(cleaned),
         )
         flash("Organization profile saved.", "success")
 

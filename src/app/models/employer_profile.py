@@ -1,11 +1,20 @@
-import re
-from urllib.parse import urlparse
+﻿from ..db import get_db
+from ..utils.validators import (
+    EMAIL_MAX, SIZE_OPTIONS,
+    clean_text, validate_organization_profile,
+)
 
-from ..db import get_db
-
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-# SRS FR-07 + the team's agreed required set.
+# Keep legacy names used by templates/tests where possible
+TEXT_LIMITS = {
+    "organization_name": 100,
+    "description": 1000,
+    "industry": 60,
+    "location": 100,
+    "contact_email": EMAIL_MAX,
+    "contact_phone": 40,
+    "website": 255,
+    "organization_size": 30,
+}
 REQUIRED_FIELDS = {
     "organization_name": "Organization name",
     "description": "Description",
@@ -19,17 +28,6 @@ FIELD_LABELS = {
     "organization_size": "Organization size",
     "contact_phone": "Contact phone",
 }
-TEXT_LIMITS = {
-    "organization_name": 150,
-    "description": 5000,
-    "industry": 100,
-    "location": 120,
-    "contact_email": 120,
-    "contact_phone": 30,
-    "website": 255,
-    "organization_size": 30,
-}
-SIZE_OPTIONS = ("1–10", "11–50", "51–200", "201–500", "501–1000", "1000+")
 VERIFICATION_LABELS = {
     "pending": "Pending approval",
     "approved": "Approved",
@@ -43,13 +41,9 @@ VERIFICATION_BADGES = {
 
 
 def _is_valid_website(value):
-    if not value or len(value) > TEXT_LIMITS["website"]:
-        return False
-    parsed = urlparse(value)
-    return (parsed.scheme in ("http", "https")
-            and bool(parsed.netloc)
-            and "." in parsed.netloc
-            and " " not in value)
+    from ..utils.validators import validate_url
+    _, err = validate_url(value, required=False)
+    return err is None
 
 
 class EmployerProfile:
@@ -101,28 +95,18 @@ class EmployerProfile:
         }
 
     @staticmethod
+    def clean(data):
+        cleaned, errors = validate_organization_profile(data)
+        # store optional empties as None
+        for key in ("description", "industry", "location", "contact_email",
+                    "contact_phone", "website", "organization_size"):
+            if cleaned.get(key) == "":
+                cleaned[key] = None
+        return cleaned, errors
+
+    @staticmethod
     def validate(data):
-        errors = {}
-        for field, label in REQUIRED_FIELDS.items():
-            if not (data.get(field) or "").strip():
-                errors[field] = f"{label} is required."
-
-        for field, limit in TEXT_LIMITS.items():
-            value = (data.get(field) or "").strip()
-            if len(value) > limit:
-                errors[field] = (
-                    f"{FIELD_LABELS[field]} must be at most {limit} characters."
-                )
-
-        email = (data.get("contact_email") or "").strip()
-        if email and "contact_email" not in errors and not EMAIL_PATTERN.match(email):
-            errors["contact_email"] = "Enter a valid contact email address."
-
-        website = (data.get("website") or "").strip()
-        if website and "website" not in errors and not _is_valid_website(website):
-            errors["website"] = (
-                "Enter a valid website starting with http:// or https://."
-            )
+        _, errors = EmployerProfile.clean(data)
         return errors
 
     @staticmethod

@@ -293,7 +293,8 @@ def test_invalid_website_is_rejected(employer_client, employer_profiles, employe
     resp = employer_client.post(
         "/employer/profile", data={**PROFILE, "website": "brightworks.example.com"})
     assert resp.status_code == 400
-    assert b"starting with http:// or https://" in resp.data
+    # Updated rule: still requires an http/https URL and rejects missing scheme.
+    assert b"http:// or https://" in resp.data
     assert employer.user_id not in employer_profiles
 
 
@@ -301,7 +302,8 @@ def test_too_long_organization_size_is_rejected(employer_client, employer_profil
     resp = employer_client.post(
         "/employer/profile", data={**PROFILE, "organization_size": "x" * 31})
     assert resp.status_code == 400
-    assert b"Organization size must be at most 30 characters" in resp.data
+    # Updated rule: organization size is constrained to the allowed fixed options.
+    assert b"Select a valid organization size" in resp.data
 
 
 def test_profile_validation_accepts_valid_data():
@@ -589,10 +591,12 @@ def test_publish_validation_lists_missing_fields():
         {"title": "Draft"}, require_publish_fields=True,
         require_future_deadline=True,
     )
+    # application instructions are optional per Phase 5 validation rules;
+    # all other publish-required fields must still be present.
     for field in ("description", "type", "remote_status", "location",
-                  "required_skills", "eligibility", "application_instructions",
-                  "deadline"):
+                  "required_skills", "eligibility", "deadline"):
         assert field in errors
+    assert "application_instructions" not in errors
 
 
 def test_remote_listing_does_not_need_a_location():
