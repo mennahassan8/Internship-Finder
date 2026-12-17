@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ student_name }} · Applicant Details{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cv_applications.css') }}">
+
+<a class="back-link" href="{{ url_for('applicant_review.list_applicants', opportunity_id=application.opportunity_id) }}">&larr; Back to applicants</a>
+<p class="eyebrow">Applicant review</p>
+
+<div class="app-header-row">
+  <div>
+    <h1 class="page-title">{{ student_name }}</h1>
+    <p class="page-subtitle" style="margin-bottom: 0;">
+      {{ opportunity.title if opportunity else 'Opportunity' }} · Applied {{ application.submitted_display() }}
+    </p>
+  </div>
+  <span class="badge {{ application.status_badge_class() }}">{{ application.status_label() }}</span>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Applicant profile</h2>
+  {% if student_profile %}
+    <div class="info-grid">
+      <div class="info-item">
+        <p class="info-label">University</p>
+        <p class="info-value">{{ student_profile.university or 'Not provided' }}</p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">Program</p>
+        <p class="info-value">{{ student_profile.program or 'Not provided' }}</p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">Graduation year</p>
+        <p class="info-value">{{ student_profile.graduation_year or 'Not provided' }}</p>
+      </div>
+      <div class="info-item">
+        <p class="info-label">Current status</p>
+        <p class="info-value">{{ application.status_label() }}</p>
+      </div>
+    </div>
+
+    <div class="info-item" style="margin-bottom: 14px;">
+      <p class="info-label">Skills</p>
+      {% set skills = student_profile.skills_list() %}
+      {% if skills %}
+        <div class="skill-tags">
+          {% for skill in skills %}
+            <span class="skill-tag">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="cv-hint" style="margin-top: 4px;">No skills listed.</p>
+      {% endif %}
+    </div>
+
+    {% if student_profile.interests %}
+      <div class="info-item" style="margin-bottom: 14px;">
+        <p class="info-label">Career interests</p>
+        <p style="margin: 6px 0 0; line-height: 1.5; white-space: pre-line;">{{ student_profile.interests }}</p>
+      </div>
+    {% endif %}
+
+    {% if student_profile.experience_summary %}
+      <div class="info-item">
+        <p class="info-label">Experience summary</p>
+        <p style="margin: 6px 0 0; line-height: 1.5; white-space: pre-line;">{{ student_profile.experience_summary }}</p>
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="cv-hint">Student profile details are unavailable.</p>
+  {% endif %}
+</div>
+
+<div class="card section-card">
+  <h2 class="card-title">Submitted materials</h2>
+
+  <div class="info-item" style="margin-bottom: 14px;">
+    <p class="info-label">CV attached</p>
+    {% if cv %}
+      <div class="cv-actions-row" style="margin-top: 6px; justify-content: space-between;">
+        <span class="info-value">{{ cv.file_name }} ({{ cv.size_display() }})</span>
+        {% if has_endpoint('cv.download_cv') %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('cv.download_cv', cv_id=cv.cv_id) }}" target="_blank" rel="noopener">View / Download PDF</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="cv-hint">No CV file linked to this application.</p>
+    {% endif %}
+  </div>
+
+  <div class="info-item">
+    <p class="info-label">Cover message</p>
+    <p style="margin: 6px 0 0; line-height: 1.5; white-space: pre-line;">{{ application.cover_message or 'No cover message was included.' }}</p>
+  </div>
+</div>
+
+{# FR-22 Integration Point: Menna's status update partial plugs in here without altering FR-21 #}
+<div class="card section-card">
+  <h2 class="card-title">Application status</h2>
+  {% include "employer/_status_update_form.html" ignore missing %}
+  {% if not has_endpoint('applicant_review.update_status') %}
+    <p class="employer-status-note" style="margin: 0 0 8px;">
+      Current stage: <strong>{{ application.status_label() }}</strong>
+    </p>
+    {% if allowed_next_statuses %}
+      <p class="cv-hint" style="margin: 0;">
+        Allowed next stages:
+        {% for next_st in allowed_next_statuses %}
+          {{ status_labels.get(next_st, next_st|replace('_', ' ')|title) }}{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      </p>
+    {% else %}
+      <p class="cv-hint" style="margin: 0;">This application is in a terminal status.</p>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="card section-card">
+  <h2 class="card-title">Status timeline</h2>
+  {% if history %}
+    <ul class="timeline">
+      {% for entry in history %}
+        <li class="timeline-item">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-head">
+            <span class="badge badge-{{ entry.new_status }}">{{ entry.new_status_label() }}</span>
+            <span class="timeline-date">{{ entry.changed_display() }}</span>
+          </div>
+          {% if entry.change_note %}
+            <p class="timeline-note">{{ entry.change_note }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="cv-hint">Submitted on {{ application.submitted_display() }}.</p>
+  {% endif %}
+</div>
+{% endblock %}

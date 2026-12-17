@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Saved opportunities{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cv_applications.css') }}">
+
+<a class="back-link" href="{{ url_for('student.dashboard') }}">&larr; Back to dashboard</a>
+<div class="app-header-row">
+  <div>
+    <p class="eyebrow">Student</p>
+    <h1 class="page-title">Saved opportunities</h1>
+    <p class="page-subtitle" style="margin-bottom: 0;">Keep track of roles you are considering.</p>
+  </div>
+  {% if has_endpoint('search.index') %}
+    <a class="btn" href="{{ url_for('search.index') }}">Browse opportunities</a>
+  {% elif has_endpoint('application.browse_open') %}
+    <a class="btn" href="{{ url_for('application.browse_open') }}">Browse opportunities</a>
+  {% endif %}
+</div>
+
+{% if saved_items %}
+  <ul class="history-list" style="margin-top: 22px;">
+    {% for item in saved_items %}
+      <li class="card history-card">
+        <div class="history-main">
+          <p class="history-title">
+            {% if item.can_view_details and has_endpoint('search.detail') %}
+              <a href="{{ url_for('search.detail', opp_id=item.opportunity_id) }}">{{ item.title }}</a>
+            {% else %}
+              {{ item.title }}
+            {% endif %}
+          </p>
+          <p class="history-org">{{ item.organization_name }}</p>
+          <p class="history-meta">
+            {{ item.type_label }}
+            {% if item.remote_label %} · {{ item.remote_label }}{% endif %}
+            {% if item.location %} · {{ item.location }}{% endif %}
+            {% if item.deadline_display %} · Deadline {{ item.deadline_display }}{% endif %}
+            · Saved {{ item.saved_display }}
+          </p>
+          {% if item.required_skills and item.can_view_details %}
+            <div class="skill-tags">
+              {% for skill in item.required_skills.split(',')[:5] %}
+                {% if skill.strip() %}<span class="skill-tag">{{ skill.strip() }}</span>{% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if not item.is_available and item.availability_reason %}
+            <p class="cv-hint">{{ item.availability_reason }}</p>
+          {% endif %}
+        </div>
+
+        <div class="history-side">
+          {% if item.is_available %}
+            <span class="badge badge-accepted">{{ item.availability_label }}</span>
+            {% if has_endpoint('search.detail') %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('search.detail', opp_id=item.opportunity_id) }}">View details</a>
+            {% endif %}
+            {% if item.opportunity_id in applied_ids %}
+              <span class="badge badge-submitted">Applied</span>
+            {% elif has_endpoint('application.apply') %}
+              <a class="btn btn-sm" href="{{ url_for('application.apply', opportunity_id=item.opportunity_id) }}">Apply</a>
+            {% endif %}
+          {% else %}
+            <span class="badge badge-rejected">{{ item.availability_label }}</span>
+            {% if item.can_view_details and has_endpoint('search.detail') %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('search.detail', opp_id=item.opportunity_id) }}">View details</a>
+            {% endif %}
+          {% endif %}
+
+          <form class="cv-inline-form" method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=item.saved_opportunity_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger-outline btn-sm" type="submit">Remove</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card" style="margin-top: 22px;">
+    <div class="empty-state">
+      <p class="empty-title">Nothing saved yet</p>
+      <p class="empty-text">Save interesting opportunities and they'll appear here.</p>
+      <div style="margin-top: 16px;">
+        {% if has_endpoint('search.index') %}
+          <a class="btn btn-sm" href="{{ url_for('search.index') }}">Browse opportunities</a>
+        {% elif has_endpoint('application.browse_open') %}
+          <a class="btn btn-sm" href="{{ url_for('application.browse_open') }}">Browse opportunities</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

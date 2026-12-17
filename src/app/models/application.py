@@ -6,6 +6,7 @@ from ..db import get_db
 from .application_status_history import STATUS_LABELS, ApplicationStatusHistory
 from .cv import CV
 from .opportunity import Opportunity, REMOTE_LABELS, TYPE_LABELS
+from .student_profile import StudentProfile
 
 STATUSES = ("submitted", "under_review", "shortlisted", "accepted", "rejected")
 ACTIVE_STATUSES = ("submitted", "under_review", "shortlisted", "accepted")
@@ -17,6 +18,10 @@ ALLOWED_TRANSITIONS = {
     "rejected": (),
 }
 COVER_MESSAGE_LIMIT = 2000
+APPLICANT_SORT_MAP = {
+    "newest": "a.submitted_at DESC, a.application_id DESC",
+    "oldest": "a.submitted_at ASC, a.application_id ASC",
+}
 
 
 class DuplicateApplicationError(Exception):
@@ -299,3 +304,86 @@ class Application:
         items = Application.list_by_student(student_profile_id)
         active_count = sum(1 for item in items if item["current_status"] in ACTIVE_STATUSES)
         return active_count, items[:limit]
+
+    @staticmethod
+    def format_applicant_summary(row):
+        status = row["current_status"]
+        return {
+            "application_id": row["application_id"],
+            "opportunity_id": row["opportunity_id"],
+            "student_profile_id": row["student_profile_id"],
+            "student_name": row.get("student_name") or "Student",
+            "university": row.get("university") or "",
+            "program": row.get("program") or "",
+            "graduation_year": row.get("graduation_year"),
+            "current_status": status,
+            "status_label": STATUS_LABELS.get(status, status.replace("_", " ").title()),
+            "status_badge_class": f"badge-{status}",
+            "submitted_at": row.get("submitted_at"),
+            "submitted_display": _format_dt(row.get("submitted_at")),
+            "cv_id": row.get("cv_id"),
+            "cv_file_name": row.get("cv_file_name"),
+            "has_cv": bool(row.get("cv_id") and row.get("cv_file_name")),
+        }
+
+    @staticmethod
+    def list_by_opportunity(opportunity_id, status="", sort="newest"):
+        db = get_db()
+        sql = (
+            "SELECT a.application_id, a.student_profile_id, a.opportunity_id, "
+            "a.cv_id, a.current_status, a.submitted_at, u.full_name AS student_name, "
+            "sp.university, sp.program, sp.graduation_year, c.file_name AS cv_file_name "
+            "FROM applications a JOIN student_profiles sp "
+            "ON sp.student_profile_id = a.student_profile_id "
+            "JOIN users u ON u.user_id = sp.user_id "
+            "LEFT JOIN cvs c ON c.cv_id = a.cv_id "
+            "WHERE a.opportunity_id = %s "
+        )
+        params = [opportunity_id]
+        if status in STATUSES:
+            sql += "AND a.current_status = %s "
+            params.append(status)
+        sql += "ORDER BY " + APPLICANT_SORT_MAP.get(sort, APPLICANT_SORT_MAP["newest"])
+        with db.cursor() as cur:
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+        return [Application.format_applicant_summary(row) for row in rows]
+
+    @staticmethod
+    def find_detail_for_employer(application_id, employer_profile_id):
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "SELECT a.* FROM applications a JOIN opportunities o "
+                "ON o.opportunity_id = a.opportunity_id "
+                "WHERE a.application_id = %s AND o.employer_profile_id = %s LIMIT 1",
+                (application_id, employer_profile_id),
+            )
+            app_row = cur.fetchone()
+        if not app_row:
+            return None
+        application = Application(**app_row)
+        opportunity = Opportunity.find_by_id(application.opportunity_id)
+        with db.cursor() as cur:
+            cur.execute("SELECT * FROM student_profiles WHERE student_profile_id = %s LIMIT 1",
+                        (application.student_profile_id,))
+            sp_row = cur.fetchone()
+        student_profile = StudentProfile(**sp_row) if sp_row else None
+        student_name = "Student"
+        if student_profile:
+            with db.cursor() as cur:
+                cur.execute("SELECT full_name FROM users WHERE user_id = %s LIMIT 1",
+                            (student_profile.user_id,))
+                user_row = cur.fetchone()
+            if user_row:
+                student_name = user_row.get("full_name") or student_name
+        cv = CV.find_by_id(application.cv_id) if application.cv_id else None
+        return {
+            "application": application,
+            "opportunity": opportunity,
+            "student_name": student_name,
+            "student_profile": student_profile,
+            "cv": cv,
+            "history": ApplicationStatusHistory.list_by_application(application.application_id),
+            "interviews": Application._safe_interviews(application.application_id),
+        }
