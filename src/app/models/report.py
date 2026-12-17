@@ -147,9 +147,11 @@ class Report:
         db = get_db()
         with db.cursor() as cur:
             cur.execute(
-                "SELECT r.report_id, r.reporter_user_id, r.opportunity_id, r.reason, "
-                "r.description, r.status, r.created_at, r.resolved_at, "
-                + ", ".join(f"o.{col}" for col in OPPORTUNITY_COLUMNS) + ", "
+                "SELECT r.report_id, r.reporter_user_id, "
+                "r.opportunity_id AS report_opportunity_id, r.reason, r.description, "
+                "r.status AS report_status, r.created_at AS report_created_at, "
+                "r.resolved_at AS report_resolved_at, "
+                + ", ".join(f"o.{col} AS opp_{col}" for col in OPPORTUNITY_COLUMNS) + ", "
                 "ep.employer_profile_id AS ep_id, ep.user_id AS employer_user_id, "
                 "ep.organization_name, ep.industry AS employer_industry, "
                 "ep.location AS employer_location, "
@@ -167,14 +169,16 @@ class Report:
         report = Report(
             report_id=row["report_id"],
             reporter_user_id=row["reporter_user_id"],
-            opportunity_id=row["opportunity_id"],
+            opportunity_id=row["report_opportunity_id"],
             reason=row["reason"],
             description=row.get("description"),
-            status=row["status"],
-            created_at=row.get("created_at"),
-            resolved_at=row.get("resolved_at"),
+            status=row["report_status"],
+            created_at=row.get("report_created_at"),
+            resolved_at=row.get("report_resolved_at"),
         )
-        opportunity = Opportunity(**{col: row[col] for col in OPPORTUNITY_COLUMNS})
+        opportunity = Opportunity(**{
+            col: row[f"opp_{col}"] for col in OPPORTUNITY_COLUMNS
+        })
         return {
             "report": report,
             "opportunity": opportunity,

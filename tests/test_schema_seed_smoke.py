@@ -94,6 +94,26 @@ def test_schema_and_seed_smoke_against_mysql_when_available():
 
             cur.execute(f"SELECT COUNT(*) FROM {smoke_db}.users WHERE email = 'admin@icp.edu'")
             assert cur.fetchone()[0] == 1
+
+        # Regression: Report.find_detail joins reports and opportunities that both
+        # have status/created_at columns; the report status must not overwrite the
+        # opportunity status (FR-28 moderation detail page).
+        from app import create_app
+        from app.config import Config
+        from app.models.report import Report
+
+        class SmokeConfig(Config):
+            DB_NAME = smoke_db
+
+        app = create_app(SmokeConfig)
+        with app.app_context():
+            open_detail = Report.find_detail(1)
+            assert open_detail["report"].status == "open"
+            assert open_detail["opportunity"].status == "published"
+            assert open_detail["opportunity"].title == "Part-Time QA Associate"
+            hidden_detail = Report.find_detail(4)
+            assert hidden_detail["report"].status == "actioned"
+            assert hidden_detail["opportunity"].status == "hidden"
     finally:
         with conn.cursor() as cur:
             cur.execute(f"DROP DATABASE IF EXISTS {smoke_db}")
