@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Pending employers{% endblock %}
+{% block content %}
+<p class="eyebrow">Administrator</p>
+<h1 class="page-title">Pending employer accounts</h1>
+<p class="page-subtitle">Review each organization, then approve it to unlock publishing or reject it.</p>
+
+{% if pending %}
+  <div class="admin-cards">
+    {% for emp in pending %}
+      <div class="card admin-card">
+        <div class="admin-card-head">
+          <h2>{{ emp.organization_name }}</h2>
+          <span class="badge badge-submitted">Pending approval</span>
+        </div>
+        <dl class="admin-details">
+          <dt>Contact</dt><dd>{{ emp.contact_name }} · {{ emp.account_email }}</dd>
+          {% if emp.industry %}<dt>Industry</dt><dd>{{ emp.industry }}</dd>{% endif %}
+          {% if emp.location %}<dt>Location</dt><dd>{{ emp.location }}</dd>{% endif %}
+          {% if emp.website %}<dt>Website</dt><dd>{{ emp.website }}</dd>{% endif %}
+          {% if emp.organization_size %}<dt>Size</dt><dd>{{ emp.organization_size }} employees</dd>{% endif %}
+          {% if emp.created_at %}<dt>Registered</dt><dd>{{ emp.created_at.strftime('%d %b %Y') }}</dd>{% endif %}
+        </dl>
+        {% if emp.description %}<p class="admin-description">{{ emp.description }}</p>{% endif %}
+        <div class="admin-actions">
+          <form method="post" action="{{ url_for('employer_approval.decide', employer_profile_id=emp.employer_profile_id, decision='approve') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('employer_approval.decide', employer_profile_id=emp.employer_profile_id, decision='reject') }}" class="admin-reject">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input name="note" maxlength="255" placeholder="Reason (optional)" aria-label="Rejection reason">
+            <button type="submit" class="btn btn-danger">Reject</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <p class="empty-title">No pending employers</p>
+      <p class="empty-text">New employer registrations will appear here for review.</p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="card section-card">
+  <h2 class="card-title">Recent decisions</h2>
+  {% if history %}
+    <ul class="audit-list">
+      {% for item in history %}
+        <li>
+          <span class="badge {{ 'badge-accepted' if item.action_type == 'approve_employer' else 'badge-rejected' }}">{{ labels[item.action_type] }}</span>
+          <span>{{ item.target_name }}</span>
+          <span class="audit-meta">by {{ item.admin_name }} · {{ item.created_at.strftime('%d %b %Y, %H:%M') }}{% if item.action_note %} · "{{ item.action_note }}"{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty-text">No decisions recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

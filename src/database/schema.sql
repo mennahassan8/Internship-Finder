@@ -118,7 +118,33 @@ CREATE TABLE IF NOT EXISTS application_status_history (
     INDEX idx_hist_app (application_id, changed_at)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id   INT AUTO_INCREMENT PRIMARY KEY,
+    user_id           INT NOT NULL,
+    message           VARCHAR(255) NOT NULL,
+    notification_type VARCHAR(40) NOT NULL,
+    created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at           DATETIME NULL,
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
+        REFERENCES users(user_id) ON DELETE CASCADE,
+    INDEX idx_notif_user_read (user_id, read_at)
+) ENGINE=InnoDB;
 
-
-
-
+CREATE TABLE IF NOT EXISTS moderation_actions (
+    action_id      INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id       INT NOT NULL,
+    report_id      INT NULL,
+    opportunity_id INT NULL,
+    target_user_id INT NULL,
+    action_type    ENUM('approve_employer','reject_employer','hide_listing',
+                        'dismiss_report','suspend','reactivate') NOT NULL,
+    action_note    VARCHAR(255) NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_moderation_admin FOREIGN KEY (admin_id)
+        REFERENCES users(user_id),
+    CONSTRAINT fk_moderation_target FOREIGN KEY (target_user_id)
+        REFERENCES users(user_id),
+    CONSTRAINT fk_moderation_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id),
+    INDEX idx_moderation_created (created_at)
+) ENGINE=InnoDB;
