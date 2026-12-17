@@ -73,3 +73,28 @@
 - Part 2 (FR-12 close, FR-13 archive, FR-27 report, FR-28 moderation, consolidated schema/seed, `.env.example`, NFR-03, report sections/PR description) remains pending on `feature/moderation-and-schema`. `origin/feature/admin-accounts` has Rozina's `ModerationAction`; no competing model/table was created.
 - All commits for Round 2 are local only on `fix/employer-input-validation`. Nothing was pushed, no PR was opened or merged, and no write to GitHub was performed.
 
+## Phase 5 — Handoff Assessment & Checklist
+
+### Checklist
+- [x] Verify `feature/moderation-and-schema` merge of `main` + `origin/feature/admin-accounts`, no conflict markers, all 280 baseline tests pass
+- [x] Read Rozina's `ModerationAction`, `notify()`, admin/notification controllers & templates, and read-only inspect `origin/feature/docker-ci`
+- [ ] `reports` table in `schema.sql`, FK on `moderation_actions.report_id`, `hidden` status, migration `004_reports_and_report_fk.sql`
+- [ ] Optional shared-connection / `commit=False` support on `ModerationAction.record()` and `notify()`/`Notification.create()` + atomic `moderation_service.py`
+- [ ] `Report` model + `tests/conftest.py` stand-in
+- [ ] FR-27 Report Opportunity (validator, controller, form, detail page button, tests)
+- [ ] FR-28 Review Reports and Moderate Listings (admin queue, detail, hide/dismiss, search exclusion check, employer hidden state, tests)
+- [ ] FR-12 Close Opportunity & FR-13 Archive Opportunity review, gaps fixed (archived filter/tab, hidden guard, deadline helper), tests
+- [ ] Consolidated `schema.sql` + single `seed.sql` (remove superseded seed files, add smoke test)
+- [ ] `.env.example` aligned with `config.py` and `origin/feature/docker-ci`
+- [ ] NFR-03 responsive layout fixes, automated check (`tests/nfr03_layout_check.py`), screenshots, and manual `usability-test-sheet.md`
+- [ ] End-to-end verification, `docs/report/fedaa-sections.md` (+ `.docx`), `docs/PR_DESCRIPTION_fedaa.md`
+
+### Handoff inspection findings
+- **Branch & merge status:** Already on `feature/moderation-and-schema` at `743c972` ("Merge admin-accounts work and align test passwords with registration rules"), which contains both `main` (`05afe93`) and `origin/feature/admin-accounts` (`c980e8d`). Zero conflict markers exist in the repo.
+- **Uncommitted edits found:** `src/app/utils/constants.py` had `REPORT_DESC_MIN = 10`, `REPORT_DESC_MAX = 1000`, `REPORT_DESC_MIN_WORDS = 2`, `ADMIN_NOTE_MAX = 500` added; `src/app/utils/validators.py` imported `ADMIN_NOTE_MAX`. Kept for the FR-27/28 implementation.
+- **Baseline test run:** `python -m pytest -q` passed **280 tests** (0 failed, 0 skipped).
+- **Phase 4 work verified intact:** `validators.py`, `constants.py`, `auth/_password_field.html`, `password_toggle.js`, `skills_picker.js`, and `003_employer_profile_city_country_type.sql` are all present and working.
+- **Rozina's `docker-ci` branch inspection (read-only):** `docker-compose.yml` mounts `./src/database/schema.sql`, `seed.sql`, `seed_employer.sql`, `seed_cv_applications.sql` into `/docker-entrypoint-initdb.d/`, uses `DB_PASSWORD` (also for `MYSQL_ROOT_PASSWORD`), `DB_NAME=icp_db`, `DB_USER=root`, `DB_PORT=3306`, `DB_HOST=db`, `SECRET_KEY`, `UPLOAD_FOLDER=/app/uploads`. `.env.example` on `docker-ci` lists `SECRET_KEY`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. Note: `src/app/config.py` reads `SECRET_KEY`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `UPLOAD_FOLDER`.
+- **Environment availability:** Local MySQL port 3306 is closed and Docker Desktop daemon is not running, so live MySQL execution is deferred to manual/CI verification (a graceful-skip smoke test will be included). Python `playwright` and `python-docx` are installed locally.
+
+
