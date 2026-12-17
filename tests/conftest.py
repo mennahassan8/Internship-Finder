@@ -15,6 +15,7 @@ from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
 from app.models.notification import Notification
 from app.models.opportunity import Opportunity
+from app.models.saved_opportunity import SavedOpportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
 
@@ -30,6 +31,7 @@ def fake_db(monkeypatch):
             "history": {},
             "employers": {},
             "notifications": {},
+            "saved_opportunities": {},
             "upload_dir": upload_dir,
         }
 
@@ -261,8 +263,119 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Application, "applied_opportunity_ids", staticmethod(app_applied_ids))
         monkeypatch.setattr(Application, "list_by_student", staticmethod(app_list_by_student))
         monkeypatch.setattr(Application, "find_detail_for_student", staticmethod(app_detail_for_student))
+        def app_list_by_opportunity(opportunity_id, status="", sort="newest"):
+            from app.models.application import Application
+            selected = [a for a in db["applications"].values()
+                        if a.opportunity_id == opportunity_id and
+                        (not status or a.current_status == status)]
+            selected.sort(key=lambda a: (a.submitted_at or datetime.min, a.application_id),
+                          reverse=(sort != "oldest"))
+            rows = []
+            for a in selected:
+                profile = next((p for p in db["profiles"].values()
+                                if p.student_profile_id == a.student_profile_id), None)
+                user = find_by_id(profile.user_id) if profile else None
+                cv = CV.find_by_id(a.cv_id) if a.cv_id else None
+                rows.append(Application.format_applicant_summary({
+                    "application_id": a.application_id,
+                    "student_profile_id": a.student_profile_id,
+                    "opportunity_id": a.opportunity_id,
+                    "current_status": a.current_status,
+                    "submitted_at": a.submitted_at,
+                    "student_name": user.full_name if user else "Student",
+                    "university": profile.university if profile else "",
+                    "program": profile.program if profile else "",
+                    "graduation_year": profile.graduation_year if profile else None,
+                    "cv_id": a.cv_id,
+                    "cv_file_name": cv.file_name if cv else None,
+                }))
+            return rows
+
+        def app_detail_for_employer(application_id, employer_profile_id):
+            a = db["applications"].get(application_id)
+            opp = Opportunity.find_by_id(a.opportunity_id) if a else None
+            if not a or not opp or opp.employer_profile_id != employer_profile_id:
+                return None
+            profile = next((p for p in db["profiles"].values()
+                            if p.student_profile_id == a.student_profile_id), None)
+            user = find_by_id(profile.user_id) if profile else None
+            return {
+                "application": a, "opportunity": opp,
+                "student_name": user.full_name if user else "Student",
+                "student_profile": profile,
+                "cv": CV.find_by_id(a.cv_id) if a.cv_id else None,
+                "history": hist_list(a.application_id),
+                "interviews": db.get("interviews", {}).get(a.application_id, []),
+            }
+
+        monkeypatch.setattr(Application, "list_by_opportunity", staticmethod(app_list_by_opportunity))
+        monkeypatch.setattr(Application, "find_detail_for_employer", staticmethod(app_detail_for_employer))
         monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
         monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
+
+        def saved_exists(student_profile_id, opportunity_id):
+            return any(s.student_profile_id == student_profile_id and
+                       s.opportunity_id == opportunity_id
+                       for s in db["saved_opportunities"].values())
+
+        def saved_find_by_id(saved_id):
+            return db["saved_opportunities"].get(saved_id)
+
+        def saved_find_pair(student_profile_id, opportunity_id):
+            return next((s for s in db["saved_opportunities"].values()
+                         if s.student_profile_id == student_profile_id and
+                         s.opportunity_id == opportunity_id), None)
+
+        def saved_save(student_profile_id, opportunity_id):
+            from app.models.saved_opportunity import DuplicateSavedOpportunityError
+            if saved_exists(student_profile_id, opportunity_id):
+                raise DuplicateSavedOpportunityError("This opportunity is already saved.")
+            saved_id = max(db["saved_opportunities"], default=0) + 1
+            db["saved_opportunities"][saved_id] = SavedOpportunity(
+                saved_id, student_profile_id, opportunity_id, datetime.now()
+            )
+            return saved_id
+
+        def saved_remove(saved_id, student_profile_id):
+            item = db["saved_opportunities"].get(saved_id)
+            if item is None or item.student_profile_id != student_profile_id:
+                return False
+            del db["saved_opportunities"][saved_id]
+            return True
+
+        def saved_ids(student_profile_id):
+            return {s.opportunity_id for s in db["saved_opportunities"].values()
+                    if s.student_profile_id == student_profile_id}
+
+        def saved_map(student_profile_id):
+            return {s.opportunity_id: s.saved_opportunity_id
+                    for s in db["saved_opportunities"].values()
+                    if s.student_profile_id == student_profile_id}
+
+        def saved_list(student_profile_id):
+            from app.models.opportunity import REMOTE_LABELS, TYPE_LABELS
+            items = []
+            for s in sorted(db["saved_opportunities"].values(),
+                            key=lambda item: (item.saved_at, item.saved_opportunity_id),
+                            reverse=True):
+                if s.student_profile_id != student_profile_id:
+                    continue
+                opp = Opportunity.find_by_id(s.opportunity_id)
+                emp = EmployerProfile.find_by_id(opp.employer_profile_id) if opp else None
+                items.append(SavedOpportunity.format_saved_item(
+                    s.saved_opportunity_id, s.opportunity_id, s.saved_at, opp,
+                    emp.organization_name if emp else None,
+                ))
+            return items
+
+        monkeypatch.setattr(SavedOpportunity, "exists", staticmethod(saved_exists))
+        monkeypatch.setattr(SavedOpportunity, "find_by_id", staticmethod(saved_find_by_id))
+        monkeypatch.setattr(SavedOpportunity, "find_by_student_and_opportunity", staticmethod(saved_find_pair))
+        monkeypatch.setattr(SavedOpportunity, "save", staticmethod(saved_save))
+        monkeypatch.setattr(SavedOpportunity, "remove", staticmethod(saved_remove))
+        monkeypatch.setattr(SavedOpportunity, "saved_opportunity_ids", staticmethod(saved_ids))
+        monkeypatch.setattr(SavedOpportunity, "saved_map", staticmethod(saved_map))
+        monkeypatch.setattr(SavedOpportunity, "list_by_student", staticmethod(saved_list))
 
         def notif_create(user_id, notification_type, message):
             nid = len(db["notifications"]) + 1

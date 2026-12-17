@@ -20,6 +20,8 @@ def create_app(config_class=Config):
     from .controllers.cv_controller import cv_bp
     from .controllers.application_controller import application_bp
     from .controllers.search_controller import search_bp
+    from .controllers.saved_opportunity_controller import saved_opportunity_bp
+    from .controllers.applicant_review_controller import applicant_review_bp
     from .controllers.notification_controller import notification_bp
     from .controllers.employer_approval_controller import employer_approval_bp
     from .controllers.account_admin_controller import account_admin_bp
@@ -32,6 +34,8 @@ def create_app(config_class=Config):
     app.register_blueprint(cv_bp)
     app.register_blueprint(application_bp)
     app.register_blueprint(search_bp)
+    app.register_blueprint(saved_opportunity_bp)
+    app.register_blueprint(applicant_review_bp)
     app.register_blueprint(notification_bp)
     app.register_blueprint(employer_approval_bp)
     app.register_blueprint(account_admin_bp)
