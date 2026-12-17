@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Moderation queue{% endblock %}
+{% block content %}
+<p class="eyebrow">Administrator</p>
+<h1 class="page-title">Moderation queue</h1>
+<p class="page-subtitle">Review user reports. Reported listings remain visible until you hide them.</p>
+
+<div class="card table-card">
+  {% if open_reports %}
+    <table class="admin-table responsive-table">
+      <thead>
+        <tr>
+          <th>Listing</th>
+          <th>Employer</th>
+          <th>Reason</th>
+          <th>Reporter</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in open_reports %}
+          {% set rep = item.report %}
+          <tr>
+            <td data-label="Listing">
+              <strong>{{ item.opportunity_title }}</strong>
+            </td>
+            <td data-label="Employer">{{ item.employer_name }}</td>
+            <td data-label="Reason"><span class="badge badge-submitted">{{ rep.reason_label() }}</span></td>
+            <td data-label="Reporter">{{ item.reporter_name }}</td>
+            <td data-label="Date">{{ rep.created_display() }}</td>
+            <td data-label="Action">
+              <a class="btn btn-small-text" href="{{ url_for('moderation.detail', report_id=rep.report_id) }}">Review</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state" style="margin: 20px;">
+      <p class="empty-title">No open reports</p>
+      <p class="empty-text">New listing reports submitted by users will appear here for review.</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card section-card">
+  <h2 class="card-title">Recent moderation actions</h2>
+  {% if history %}
+    <ul class="audit-list">
+      {% for item in history %}
+        <li>
+          <span class="badge {{ 'badge-rejected' if item.action_type == 'hide_listing' else 'badge-neutral' }}">{{ labels[item.action_type] }}</span>
+          <span>{{ item.opportunity_title or ('Listing #' ~ item.opportunity_id) }}</span>
+          <span class="audit-meta">by {{ item.admin_name }} · {{ item.created_at.strftime('%d %b %Y, %H:%M') }}{% if item.action_note %} · "{{ item.action_note }}"{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty-text">No moderation actions recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,3 +1,8 @@
+-- Consolidated schema for Internship & Career Portal (ICP), MySQL 8.
+-- Idempotent strategy: CREATE DATABASE IF NOT EXISTS + CREATE TABLE IF NOT EXISTS,
+-- ordered so every foreign-key target table is created before any table referencing it.
+-- Safe to run on an empty server or re-run against an existing icp_db database.
+
 CREATE DATABASE IF NOT EXISTS icp_db
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE icp_db;
@@ -25,7 +30,7 @@ CREATE TABLE IF NOT EXISTS student_profiles (
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------- Employer Profile & Opportunity (Fedaa, Phase 4) ----------
+-- ---------- Employer Profile & Opportunity ----------
 CREATE TABLE IF NOT EXISTS employer_profiles (
     employer_profile_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id             INT NOT NULL UNIQUE,
@@ -39,12 +44,13 @@ CREATE TABLE IF NOT EXISTS employer_profiles (
     country             VARCHAR(100) DEFAULT NULL,
     organization_type   VARCHAR(20) DEFAULT NULL,
     contact_email       VARCHAR(120),
-    contact_phone       VARCHAR(30),
+    contact_phone       VARCHAR(40),
     verification_status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_employer_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-);
+    CONSTRAINT fk_employer_user FOREIGN KEY (user_id)
+        REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS opportunities (
     opportunity_id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -65,9 +71,9 @@ CREATE TABLE IF NOT EXISTS opportunities (
     CONSTRAINT fk_opp_employer FOREIGN KEY (employer_profile_id)
         REFERENCES employer_profiles(employer_profile_id) ON DELETE CASCADE,
     INDEX idx_opp_status_deadline (status, deadline)
-);
+) ENGINE=InnoDB;
 
--- ---------- CV Management & Applications (Menna, Phase 4) ----------
+-- ---------- CV Management, Applications & Interviews ----------
 CREATE TABLE IF NOT EXISTS cvs (
     cv_id              INT AUTO_INCREMENT PRIMARY KEY,
     student_profile_id INT NOT NULL,
@@ -134,6 +140,20 @@ CREATE TABLE IF NOT EXISTS interviews (
     INDEX idx_interview_app (application_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS saved_opportunities (
+    saved_opportunity_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id   INT NOT NULL,
+    opportunity_id       INT NOT NULL,
+    saved_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_saved_student FOREIGN KEY (student_profile_id)
+        REFERENCES student_profiles(student_profile_id) ON DELETE CASCADE,
+    CONSTRAINT fk_saved_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_saved_student_opportunity (student_profile_id, opportunity_id),
+    INDEX idx_saved_student_saved_at (student_profile_id, saved_at)
+) ENGINE=InnoDB;
+
+-- ---------- Notifications, Reports & Moderation ----------
 CREATE TABLE IF NOT EXISTS notifications (
     notification_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id           INT NOT NULL,
@@ -144,6 +164,24 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
         REFERENCES users(user_id) ON DELETE CASCADE,
     INDEX idx_notif_user_read (user_id, read_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS reports (
+    report_id        INT AUTO_INCREMENT PRIMARY KEY,
+    reporter_user_id INT NOT NULL,
+    opportunity_id   INT NOT NULL,
+    reason           ENUM('suspicious_scam','misleading_information',
+                          'inappropriate_content','discriminatory','other') NOT NULL,
+    description      TEXT NULL,
+    status           ENUM('open','dismissed','actioned') NOT NULL DEFAULT 'open',
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at      DATETIME NULL,
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_user_id)
+        REFERENCES users(user_id),
+    CONSTRAINT fk_reports_opportunity FOREIGN KEY (opportunity_id)
+        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
+    INDEX idx_reports_status (status),
+    INDEX idx_reports_opportunity (opportunity_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS moderation_actions (
@@ -158,6 +196,8 @@ CREATE TABLE IF NOT EXISTS moderation_actions (
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_moderation_admin FOREIGN KEY (admin_id)
         REFERENCES users(user_id),
+    CONSTRAINT fk_moderation_report FOREIGN KEY (report_id)
+        REFERENCES reports(report_id),
     CONSTRAINT fk_moderation_target FOREIGN KEY (target_user_id)
         REFERENCES users(user_id),
     CONSTRAINT fk_moderation_opportunity FOREIGN KEY (opportunity_id)
@@ -165,18 +205,6 @@ CREATE TABLE IF NOT EXISTS moderation_actions (
     INDEX idx_moderation_created (created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS saved_opportunities (
-    saved_opportunity_id INT AUTO_INCREMENT PRIMARY KEY,
-    student_profile_id   INT NOT NULL,
-    opportunity_id       INT NOT NULL,
-    saved_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_saved_student FOREIGN KEY (student_profile_id)
-        REFERENCES student_profiles(student_profile_id) ON DELETE CASCADE,
-    CONSTRAINT fk_saved_opportunity FOREIGN KEY (opportunity_id)
-        REFERENCES opportunities(opportunity_id) ON DELETE CASCADE,
-    UNIQUE KEY uq_saved_student_opportunity (student_profile_id, opportunity_id),
-    INDEX idx_saved_student_saved_at (student_profile_id, saved_at)
-) ENGINE=InnoDB;
 
 SET @sql = (
     SELECT IF(

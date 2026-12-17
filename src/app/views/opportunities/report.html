@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Report listing{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">&larr; Back to listing</a>
+<p class="eyebrow">Report listing</p>
+<h1 class="page-title">{{ opp.title }}</h1>
+<p class="page-subtitle">{{ organization.organization_name }} · Tell us what looks suspicious, misleading, or inappropriate.</p>
+
+<div class="card">
+  <form method="post" action="{{ url_for('report.report_form', opportunity_id=opp.opportunity_id) }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="reason">Reason <span class="req" aria-hidden="true">*</span></label>
+      <select id="reason" name="reason" required
+              class="{{ 'invalid' if errors.get('reason') }}"
+              aria-describedby="{{ 'reason-error' if errors.get('reason') else '' }}">
+        <option value="">Select a reason</option>
+        {% for key in reasons %}
+          <option value="{{ key }}" {% if form.get('reason') == key %}selected{% endif %}>{{ reason_labels[key] }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('reason') %}
+        <p class="field-error" id="reason-error">{{ errors['reason'] }}</p>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label for="description">Additional details (optional)</label>
+      <textarea id="description" name="description" rows="4"
+                minlength="{{ desc_min }}" maxlength="{{ desc_max }}"
+                placeholder="Share what made this listing look concerning (10 to 1000 characters if provided)."
+                class="{{ 'invalid' if errors.get('description') }}"
+                aria-describedby="description-hint {{ 'description-error' if errors.get('description') else '' }}">{{ form.get('description', '') }}</textarea>
+      <p class="field-hint" id="description-hint">Plain text only ({{ desc_min }}–{{ desc_max }} characters if entered).</p>
+      {% if errors.get('description') %}
+        <p class="field-error" id="description-error">{{ errors['description'] }}</p>
+      {% endif %}
+    </div>
+
+    <div class="action-row">
+      <button type="submit" class="btn">Submit report</button>
+      <a class="btn btn-outline" href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

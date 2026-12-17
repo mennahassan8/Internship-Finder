@@ -202,7 +202,7 @@ def test_search_detail_handles_open_closed_and_missing_listings(client, monkeypa
 
     open_resp = client.get("/opportunities/1")
     assert open_resp.status_code == 200
-    assert b"Apply now" in open_resp.data
+    assert b"Sign in to apply" in open_resp.data
 
     closed_resp = client.get("/opportunities/2")
     assert closed_resp.status_code == 200

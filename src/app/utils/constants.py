@@ -49,6 +49,12 @@ OPP_DESC_MIN_WORDS = 10
 APP_INSTRUCTIONS_MIN_WORDS = 4
 MAX_DEADLINE_YEARS_AHEAD = 2
 
+# Phase 5 moderation/reporting input limits
+REPORT_DESC_MIN = 10
+REPORT_DESC_MAX = 1000
+REPORT_DESC_MIN_WORDS = 2
+ADMIN_NOTE_MAX = 500
+
 # ---------- field/storage limits kept for legacy names ----------
 CONTACT_PHONE_FIELD_MAX = 40  # employer_profiles.contact_phone is VARCHAR(30/40 in older DBs)
 ORG_SIZE_FIELD_MAX = 30       # employer_profiles.organization_size is VARCHAR(30)

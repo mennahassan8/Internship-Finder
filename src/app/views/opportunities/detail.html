@@ -1,25 +1,8 @@
-{% extends "base.html" %} {% block content %} {% if is_closed %}
-<div>This opportunity is closed</div>
-{% endif %}
-
-<p>
-  {{ organization.organization_name }} · {{ opp.location or opp.remote_label()
-  }}
-</p>
-<h1>{{ opp.title }}</h1>
-
-<h3>About the role</h3>
-<p>{{ opp.description }}</p>
-
-<h3>What you bring</h3>
-<p>{{ opp.eligibility }}</p>
-
-<p>Required skills: {{ opp.required_skills }}</p>
-
-<div>
-  <p>Application deadline: {{ opp.deadline_display() }}</p>
-  <p>Type: {{ opp.type_label() }}</p>
-</div>
+{% extends "base.html" %}
+{% block title %}{{ opp.title }}{% endblock %}
+{% block page_class %}narrow-page{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('search.index') }}">&larr; Back to opportunities</a>
 
 {% if session.get('role') == 'student' %}
   {% if saved_item %}
@@ -38,9 +21,61 @@
 {% endif %}
 
 {% if is_closed %}
-<button type="button" disabled>Applications closed</button>
-{% else %}
-<a href="{{ url_for('application.apply', opportunity_id=opp.opportunity_id) }}"
-  >Apply now</a
->
-{% endif %} {% endblock %}
+  <div class="alert alert-error" role="status">This opportunity is closed and no longer accepting new applications.</div>
+{% endif %}
+
+<div class="detail-head">
+  <div>
+    <p class="eyebrow">{{ organization.organization_name }} · {{ opp.location or opp.remote_label() }}</p>
+    <h1 class="page-title">{{ opp.title }}</h1>
+  </div>
+  {% if is_closed %}
+    <span class="badge badge-rejected">Closed</span>
+  {% else %}
+    <span class="badge {{ opp.status_badge_class() }}">{{ opp.status_label() }}</span>
+  {% endif %}
+</div>
+
+<div class="card">
+  <dl class="admin-details">
+    <dt>Type</dt><dd>{{ opp.type_label() }}</dd>
+    <dt>Work mode</dt><dd>{{ opp.remote_label() }}</dd>
+    <dt>Location</dt><dd>{{ opp.location or opp.remote_label() }}</dd>
+    <dt>Deadline</dt><dd>{{ opp.deadline_display() }}</dd>
+  </dl>
+
+  {% if opp.description %}
+    <h2 class="card-title">About the role</h2>
+    <p class="detail-body">{{ opp.description }}</p>
+  {% endif %}
+
+  {% if opp.eligibility %}
+    <h2 class="card-title">What you bring</h2>
+    <p class="detail-body">{{ opp.eligibility }}</p>
+  {% endif %}
+
+  {% if opp.required_skills %}
+    <h2 class="card-title">Required skills</h2>
+    <p class="detail-body">{{ opp.required_skills }}</p>
+  {% endif %}
+
+  {% if opp.application_instructions %}
+    <h2 class="card-title">Application instructions</h2>
+    <p class="detail-body">{{ opp.application_instructions }}</p>
+  {% endif %}
+
+  <div class="action-row detail-actions">
+    {% if is_closed %}
+      <button type="button" class="btn" disabled>Applications closed</button>
+    {% elif session.get('role') == 'student' %}
+      <a class="btn" href="{{ url_for('application.apply', opportunity_id=opp.opportunity_id) }}">Apply now</a>
+    {% elif not session.get('user_id') %}
+      <a class="btn" href="{{ url_for('auth.login', next=url_for('search.detail', opp_id=opp.opportunity_id)) }}">Sign in to apply</a>
+    {% endif %}
+
+    {% if session.get('user_id') and organization.get('user_id') != session.get('user_id') %}
+      <a class="btn btn-outline" href="{{ url_for('report.report_form', opportunity_id=opp.opportunity_id) }}">Report listing</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

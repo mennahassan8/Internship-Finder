@@ -215,6 +215,18 @@ class Opportunity:
             rows = cur.fetchall()
         return [Opportunity(**r) for r in rows]
 
+    @staticmethod
+    def list_archived_by_employer(employer_profile_id):
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM opportunities WHERE employer_profile_id = %s "
+                "AND status = 'archived' ORDER BY updated_at DESC",
+                (employer_profile_id,),
+            )
+            rows = cur.fetchall()
+        return [Opportunity(**r) for r in rows]
+
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):
@@ -241,21 +253,23 @@ class Opportunity:
             )
         db.commit()
 
-    def set_status(self, status):
+    def set_status(self, status, *, db=None, commit=True):
         if status not in STATUSES:
             raise ValueError(f"Unknown opportunity status: {status}")
-        db = get_db()
-        with db.cursor() as cur:
+        conn = db or get_db()
+        with conn.cursor() as cur:
             cur.execute(
                 "UPDATE opportunities SET status = %s WHERE opportunity_id = %s",
                 (status, self.opportunity_id),
             )
-        db.commit()
+        if commit:
+            conn.commit()
 
     @staticmethod
     def _organization_from_row(row):
         return {
             "employer_profile_id": row.get("profile_employer_profile_id"),
+            "user_id": row.get("organization_user_id"),
             "organization_name": row.get("organization_name"),
             "description": row.get("organization_description"),
             "industry": row.get("organization_industry"),
@@ -271,6 +285,7 @@ class Opportunity:
         return (
             "SELECT " + ", ".join(f"o.{column}" for column in OPPORTUNITY_COLUMNS) + ", "
             "ep.employer_profile_id AS profile_employer_profile_id, "
+            "ep.user_id AS organization_user_id, "
             "ep.organization_name, "
             "ep.description AS organization_description, "
             "ep.industry AS organization_industry, "

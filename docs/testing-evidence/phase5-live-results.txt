@@ -1,0 +1,57 @@
+[PASS] seed run twice does not duplicate users
+[PASS] migration 004 run twice leaves exactly one report FK
+[PASS] opportunities.status includes hidden
+[PASS] demo admin password is Password123
+[PASS] public search shows open published listings
+[PASS] hidden seed listing is not in public search
+[PASS] archived seed listing is not in public search
+[PASS] expired published listing is not in public search
+[PASS] closed seed listing stays publicly viewable
+[PASS] hidden seed listing returns 404 publicly
+[PASS] student can open report form
+[PASS] valid report shows confirmation
+[PASS] report stored as open with chosen reason
+[PASS] duplicate open report is refused
+[PASS] forged reason rejected server-side
+[PASS] student report flow works on other listing
+[PASS] second user can also report the same listing
+[PASS] guest is redirected from report form to login
+[PASS] student cannot open moderation queue
+[PASS] employer cannot open moderation queue
+[PASS] employer cannot post hide action
+[PASS] admin queue lists the new report
+[PASS] admin queue lists seeded open reports
+[PASS] admin queue hides resolved reports
+[PASS] admin can inspect report details
+[PASS] moderation detail shows the listing's own status, not the report status
+[PASS] multiple reports exist on listing 3 before hide
+[PASS] hide action flashes success
+[PASS] listing status becomes hidden
+[PASS] all open reports on the listing become actioned with resolved_at
+[PASS] moderation action hide_listing recorded
+[PASS] employer user receives listing_hidden notification
+[PASS] hidden listing disappears from public search
+[PASS] hidden listing public detail is 404
+[PASS] existing applications on hidden listing are preserved
+[PASS] employer listing manager shows Hidden status and explanation
+[PASS] employer cannot edit hidden listing
+[PASS] hidden listing remains hidden after publish/close/archive attempts
+[PASS] employer notification center shows hidden notice
+[PASS] dismiss flashes success
+[PASS] report becomes dismissed with resolved_at
+[PASS] listing stays visible after dismiss
+[PASS] dismiss_report action recorded
+[PASS] dismissed report leaves open queue
+[PASS] employer closes own published listing
+[PASS] closed listing remains publicly viewable
+[PASS] applications preserved after close
+[PASS] employer archives closed listing
+[PASS] archived listing listed under Archived tab
+[PASS] archived listing hidden from public search and details
+[PASS] applications preserved after archive
+[PASS] archived listing cannot be closed again
+[PASS] published listing cannot be archived before closing
+[PASS] non-owner cannot close another employer's listing
+[PASS] application to closed listing rejected
+
+55 passed, 0 failed

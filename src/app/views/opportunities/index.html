@@ -1,97 +1,114 @@
-{% extends "base.html" %} {% block content %}
-<form method="get" action="{{ url_for('search.index') }}">
-  <input
-    type="text"
-    name="q"
-    value="{{ q or '' }}"
-    placeholder="Role, employer, or keyword"
-  />
-  <button type="submit">Search opportunities</button>
+{% extends "base.html" %}
+{% block title %}Explore opportunities{% endblock %}
+{% block content %}
+<p class="eyebrow">Explore</p>
+<h1 class="page-title">Opportunities</h1>
+<p class="page-subtitle">Search internships, part-time roles, and training programs open for applications.</p>
 
-  <select name="type">
-    <option value="">All types</option>
-    <option value="internship" {% if opp_type == "internship" %}selected{% endif %}>
-      Internship
-    </option>
-    <option value="full_time" {% if opp_type == "full_time" %}selected{% endif %}>
-      Full-time
-    </option>
-    <option value="part_time" {% if opp_type == "part_time" %}selected{% endif %}>
-      Part-time
-    </option>
-    <option value="training" {% if opp_type == "training" %}selected{% endif %}>
-      Training
-    </option>
-    <option value="other" {% if opp_type == "other" %}selected{% endif %}>
-      Other
-    </option>
-  </select>
+<form method="get" action="{{ url_for('search.index') }}" class="card search-card">
+  <div class="search-primary">
+    <div class="field search-query">
+      <label for="search-q">Keyword</label>
+      <input id="search-q" type="text" name="q" value="{{ q or '' }}"
+             placeholder="Role, employer, or skill">
+    </div>
+    <button type="submit" class="btn search-submit">Search opportunities</button>
+  </div>
 
-  <input
-    type="text"
-    name="location"
-    value="{{ location or '' }}"
-    placeholder="Location"
-  />
-  <input
-    type="text"
-    name="skill"
-    value="{{ skill or '' }}"
-    placeholder="e.g. React"
-  />
-  <input type="date" name="deadline" value="{{ deadline or '' }}" />
+  <div class="search-filters">
+    <div class="field">
+      <label for="filter-type">Type</label>
+      <select id="filter-type" name="type">
+        <option value="">All types</option>
+        <option value="internship" {% if opp_type == "internship" %}selected{% endif %}>Internship</option>
+        <option value="full_time" {% if opp_type == "full_time" %}selected{% endif %}>Full-time</option>
+        <option value="part_time" {% if opp_type == "part_time" %}selected{% endif %}>Part-time</option>
+        <option value="training" {% if opp_type == "training" %}selected{% endif %}>Training</option>
+        <option value="other" {% if opp_type == "other" %}selected{% endif %}>Other</option>
+      </select>
+    </div>
 
-  <select name="sort">
-    <option value="newest" {% if sort == "newest" %}selected{% endif %}>
-      Newest first
-    </option>
-    <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>
-      Oldest first
-    </option>
-    <option value="deadline" {% if sort == "deadline" %}selected{% endif %}>
-      Deadline
-    </option>
-  </select>
+    <div class="field">
+      <label for="filter-location">Location</label>
+      <input id="filter-location" type="text" name="location" value="{{ location or '' }}"
+             placeholder="City or Remote">
+    </div>
 
-  <button type="submit">Apply</button>
-  <a href="{{ url_for('search.index') }}">Clear filters</a>
+    <div class="field">
+      <label for="filter-skill">Skill</label>
+      <input id="filter-skill" type="text" name="skill" value="{{ skill or '' }}"
+             placeholder="e.g. Python">
+    </div>
+
+    <div class="field">
+      <label for="filter-deadline">Deadline before</label>
+      <input id="filter-deadline" type="date" name="deadline" value="{{ deadline or '' }}">
+    </div>
+
+    <div class="field">
+      <label for="filter-sort">Sort by</label>
+      <select id="filter-sort" name="sort">
+        <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest first</option>
+        <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest first</option>
+        <option value="deadline" {% if sort == "deadline" %}selected{% endif %}>Deadline</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button type="submit" class="btn btn-sm">Apply</button>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('search.index') }}">Clear filters</a>
+  </div>
 </form>
 
-<p>{{ opportunities|length }} opportunities</p>
+<p class="search-count">{{ opportunities|length }} opportunities</p>
 
-{% if opportunities %} {% for item in opportunities %} {% set opp =
-item.opportunity %} {% set org = item.organization %}
-<div>
-  <h3>{{ opp.title }}</h3>
-  <p>
-    {{ org.organization_name }} · {{ opp.location or opp.remote_label() }} · {{
-    opp.type_label() }}
-  </p>
-  <p>{{ opp.required_skills }}</p>
-  <p>Apply by {{ opp.deadline_display() }}</p>
-  <a href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">View</a>
-  {% if session.get('role') == 'student' %}
-    {% set saved_id = saved_map.get(opp.opportunity_id) %}
-    {% if saved_id %}
-      <form method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=saved_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ request.full_path }}">
-        <button type="submit">Remove from saved</button>
-      </form>
-    {% else %}
-      <form method="post" action="{{ url_for('saved_opportunity.save_from_form') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="opportunity_id" value="{{ opp.opportunity_id }}">
-        <input type="hidden" name="next" value="{{ request.full_path }}">
-        <button type="submit">Save opportunity</button>
-      </form>
-    {% endif %}
-  {% endif %}
-</div>
-{% endfor %} {% else %}
-<div>
-  <h3>No opportunities found</h3>
-  <p>Try widening your location, removing a skill, or clearing all filters.</p>
-  <a href="{{ url_for('search.index') }}">Clear filters</a>
-</div>
-{% endif %} {% endblock %}
+{% if opportunities %}
+  <ul class="search-results">
+    {% for item in opportunities %}
+      {% set opp = item.opportunity %}
+      {% set org = item.organization %}
+      <li class="card search-result-card">
+        <div class="search-result-main">
+          <h2 class="search-result-title">{{ opp.title }}</h2>
+          <p class="search-result-meta">
+            {{ org.organization_name }} · {{ opp.location or opp.remote_label() }} · {{ opp.type_label() }}
+          </p>
+          {% if opp.required_skills %}
+            <p class="search-result-skills">{{ opp.required_skills }}</p>
+          {% endif %}
+          <p class="search-result-deadline">Apply by {{ opp.deadline_display() }}</p>
+        </div>
+        <div class="search-result-actions">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">View</a>
+          {% if session.get('role') == 'student' %}
+            {% set saved_id = saved_map.get(opp.opportunity_id) %}
+            {% if saved_id %}
+              <form method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=saved_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="btn btn-outline btn-sm">Remove from saved</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('saved_opportunity.save_from_form') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="opportunity_id" value="{{ opp.opportunity_id }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="btn btn-outline btn-sm">Save opportunity</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card empty-state">
+    <h2 class="empty-title">No opportunities found</h2>
+    <p class="empty-text">Try widening your location, removing a skill, or clearing all filters.</p>
+    <div style="margin-top: 14px;">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('search.index') }}">Clear filters</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

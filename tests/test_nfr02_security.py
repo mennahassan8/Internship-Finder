@@ -13,7 +13,7 @@ from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
 from app.models.opportunity import Opportunity
 from app.models.user import User
-from conftest import make_app, register_data, sign_in, TEST_PASSWORD
+from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
 STUDENT_PAGES = [
     ("get", "/student/dashboard"), ("get", "/student/profile"), ("post", "/student/profile"),

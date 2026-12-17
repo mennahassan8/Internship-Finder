@@ -14,7 +14,7 @@ from datetime import date, datetime
 from urllib.parse import urlparse
 
 from .constants import (
-    ALL_SKILLS, APP_INSTRUCTIONS_MAX, APP_INSTRUCTIONS_MIN,
+    ADMIN_NOTE_MAX, ALL_SKILLS, APP_INSTRUCTIONS_MAX, APP_INSTRUCTIONS_MIN,
     APP_INSTRUCTIONS_MIN_WORDS, CITY_MAX, CITY_MIN, COMMON_PASSWORDS,
     CONTACT_NAME_MAX, CONTACT_NAME_MIN, CONTACT_PHONE_FIELD_MAX, COUNTRIES,
     DOMAIN_LABEL_MAX, EMAIL_MAX, ELIGIBILITY_MAX, ELIGIBILITY_MIN,
@@ -31,7 +31,8 @@ from .constants import (
     ORG_SIZE_FIELD_MAX, ORG_TYPE_FIELD_MAX, ORGANIZATION_TYPES,
     ORG_CONTEXT_WORDS, PASSWORD_MAX, PASSWORD_MIN, PASSWORD_SPECIAL_CHARS,
     PERSONAL_TOKEN_MIN_LENGTH, PHONE_MAX_DIGITS, PHONE_MIN_DIGITS,
-    REMOTE_OPTIONS, REPORT_REASONS, ROLE_CONTEXT_WORDS, SIZE_OPTIONS,
+    REMOTE_OPTIONS, REPORT_DESC_MAX, REPORT_DESC_MIN, REPORT_DESC_MIN_WORDS,
+    REPORT_REASONS, ROLE_CONTEXT_WORDS, SIZE_OPTIONS,
     SKILL_EARLY_GUARD_EXTRA, SKILL_MAX_LEN, SKILL_MIN, SKILLS_BY_CATEGORY,
     SKILLS_MAX_COUNT, SKILLS_MIN_COUNT, STOP_WORDS, TITLE_MAX, TITLE_MIN,
     TLD_MIN_LENGTH, WEBSITE_MAX,
@@ -1046,3 +1047,46 @@ def validate_admin_note(value, *, field_label="Reason"):
 
 def clean_search_query(value):
     return clean_text(value)[:SEARCH_QUERY_MAX]
+
+
+# ---------- reporting & moderation (FR-27, FR-28) ----------
+def validate_report_reason(value):
+    raw = value if isinstance(value, str) else ("" if value is None else str(value))
+    if has_control_chars_raw(raw):
+        return "", "Reason contains invalid characters."
+    reason = clean_text(raw)
+    if not reason:
+        return "", "Choose a reason for your report."
+    if reason not in REPORT_REASONS:
+        return reason, "Choose a valid report reason."
+    return reason, None
+
+
+def validate_report_description(value):
+    return validate_meaningful_text(
+        value,
+        min_chars=REPORT_DESC_MIN,
+        max_chars=REPORT_DESC_MAX,
+        min_words=REPORT_DESC_MIN_WORDS,
+        label="Details",
+        required=False,
+        require_relevance=False,
+    )
+
+
+def validate_report(data):
+    """Validate/clean a listing report submission (FR-27)."""
+    cleaned = {}
+    errors = {}
+
+    reason, err = validate_report_reason(_pick(data, "reason"))
+    cleaned["reason"] = reason
+    if err:
+        errors["reason"] = err
+
+    desc, err = validate_report_description(_pick(data, "description"))
+    cleaned["description"] = desc or ""
+    if err:
+        errors["description"] = err
+
+    return cleaned, errors

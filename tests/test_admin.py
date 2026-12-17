@@ -6,7 +6,7 @@ from werkzeug.security import generate_password_hash
 from app.models.employer_profile import EmployerProfile
 from app.models.moderation_action import ModerationAction
 from app.models.user import User
-from conftest import make_app, register_data, sign_in, TEST_PASSWORD
+from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
 
 @pytest.fixture

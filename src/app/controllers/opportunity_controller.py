@@ -113,15 +113,25 @@ def listing_manager():
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    listings = Opportunity.list_by_employer(profile.employer_profile_id)
-    published = sum(1 for item in listings if item.status == "published")
-    drafts = sum(1 for item in listings if item.status == "draft")
+    tab = request.args.get("tab", "active").strip().lower()
+    if tab not in ("active", "archived"):
+        tab = "active"
+
+    active_listings = Opportunity.list_by_employer(profile.employer_profile_id)
+    published = sum(1 for item in active_listings if item.status == "published")
+    drafts = sum(1 for item in active_listings if item.status == "draft")
+    listings = (
+        Opportunity.list_archived_by_employer(profile.employer_profile_id)
+        if tab == "archived"
+        else active_listings
+    )
     return render_template(
         "employer/listing_manager.html",
         profile=profile,
         listings=listings,
         published_count=published,
         draft_count=drafts,
+        tab=tab,
     )
 
 
@@ -305,6 +315,9 @@ def archive_listing(opportunity_id):
         return redirect(url_for("employer_profile.show_profile"))
 
     listing = _owned_listing(opportunity_id, profile)
+    if listing.status == "published":
+        flash("Close this published listing first before archiving it.", "error")
+        return redirect(url_for("opportunity.listing_manager"))
     if listing.status not in ("draft", "closed"):
         flash("Only drafts and closed listings can be archived.", "error")
         return redirect(url_for("opportunity.listing_manager"))

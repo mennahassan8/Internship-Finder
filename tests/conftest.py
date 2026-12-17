@@ -14,11 +14,14 @@ from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
 from app.models.interview import Interview
+from app.models.moderation_action import ModerationAction
 from app.models.notification import Notification
 from app.models.opportunity import Opportunity
+from app.models.report import Report
 from app.models.saved_opportunity import SavedOpportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
+from app.services import moderation_service
 
 # Registration now requires a strong password; tests use one valid value so
 # fixtures can focus on the behaviour under test.
@@ -37,9 +40,12 @@ def fake_db(monkeypatch):
             "interviews": {},
             "employers": {},
             "notifications": {},
+            "reports": {},
+            "moderation_actions": [],
             "saved_opportunities": {},
             "upload_dir": upload_dir,
         }
+        db_state = db
 
         def find_by_email(email):
             return db["users"].get(email.lower())
@@ -446,9 +452,9 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(SavedOpportunity, "saved_map", staticmethod(saved_map))
         monkeypatch.setattr(SavedOpportunity, "list_by_student", staticmethod(saved_list))
 
-        def notif_create(user_id, notification_type, message):
-            nid = len(db["notifications"]) + 1
-            db["notifications"][nid] = Notification(
+        def notif_create(user_id, notification_type, message, *, db=None, commit=True):
+            nid = len(db_state["notifications"]) + 1
+            db_state["notifications"][nid] = Notification(
                 nid, user_id, message, notification_type,
                 datetime(2026, 12, 1, 9, 0, nid % 60), None,
             )
@@ -483,7 +489,175 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Notification, "mark_read", staticmethod(notif_mark))
         monkeypatch.setattr(Notification, "mark_all_read", staticmethod(notif_mark_all))
 
-        yield db
+        def report_create(reporter_user_id, opportunity_id, reason, description=None,
+                          *, db=None, commit=True):
+            rid = len(db_state["reports"]) + 1
+            db_state["reports"][rid] = Report(
+                report_id=rid,
+                reporter_user_id=reporter_user_id,
+                opportunity_id=opportunity_id,
+                reason=reason,
+                description=description or None,
+                status="open",
+                created_at=datetime(2026, 12, 2, 9, 0, rid % 60),
+                resolved_at=None,
+            )
+            return rid
+
+        def report_find_by_id(report_id):
+            return db_state["reports"].get(report_id)
+
+        def report_has_open(reporter_user_id, opportunity_id):
+            return any(
+                r.reporter_user_id == reporter_user_id
+                and r.opportunity_id == opportunity_id
+                and r.status == "open"
+                for r in db_state["reports"].values()
+            )
+
+        def report_list_open():
+            rows = []
+            open_items = [r for r in db_state["reports"].values() if r.status == "open"]
+            open_items.sort(key=lambda r: (r.created_at or datetime.min, r.report_id), reverse=True)
+            for rep in open_items:
+                opp = Opportunity.find_by_id(rep.opportunity_id)
+                emp = EmployerProfile.find_by_id(opp.employer_profile_id) if opp else None
+                reporter = find_by_id(rep.reporter_user_id)
+                rows.append({
+                    "report": rep,
+                    "opportunity_title": opp.title if opp else "Listing",
+                    "opportunity_status": opp.status if opp else "published",
+                    "employer_name": emp.organization_name if emp else "Employer",
+                    "employer_user_id": emp.user_id if emp else None,
+                    "reporter_name": reporter.full_name if reporter else "User",
+                    "reporter_email": reporter.email if reporter else "",
+                })
+            return rows
+
+        def report_find_detail(report_id):
+            rep = db_state["reports"].get(report_id)
+            if rep is None:
+                return None
+            opp = Opportunity.find_by_id(rep.opportunity_id)
+            if opp is None:
+                return None
+            emp = EmployerProfile.find_by_id(opp.employer_profile_id)
+            reporter = find_by_id(rep.reporter_user_id)
+            return {
+                "report": rep,
+                "opportunity": opp,
+                "organization": {
+                    "employer_profile_id": emp.employer_profile_id if emp else opp.employer_profile_id,
+                    "user_id": emp.user_id if emp else None,
+                    "organization_name": emp.organization_name if emp else "Employer",
+                    "industry": emp.industry if emp else None,
+                    "location": emp.location if emp else None,
+                },
+                "reporter": {
+                    "user_id": rep.reporter_user_id,
+                    "full_name": reporter.full_name if reporter else "User",
+                    "email": reporter.email if reporter else "",
+                },
+            }
+
+        def report_resolve(report_id, status, *, db=None, commit=True):
+            rep = db_state["reports"].get(report_id)
+            if rep is None or rep.status != "open":
+                return 0
+            rep.status = status
+            rep.resolved_at = datetime(2026, 12, 3, 12, 0)
+            return 1
+
+        def report_resolve_open_for_opp(opportunity_id, status="actioned",
+                                        *, exclude_report_id=None, db=None, commit=True):
+            count = 0
+            for rep in db_state["reports"].values():
+                if (rep.opportunity_id == opportunity_id
+                        and rep.status == "open"
+                        and rep.report_id != exclude_report_id):
+                    rep.status = status
+                    rep.resolved_at = datetime(2026, 12, 3, 12, 0)
+                    count += 1
+            return count
+
+        def mod_record(admin_id, action_type, target_user_id=None, opportunity_id=None,
+                       report_id=None, action_note=None, *, db=None, commit=True):
+            aid = len(db_state["moderation_actions"]) + 1
+            db_state["moderation_actions"].append({
+                "action_id": aid,
+                "admin_id": admin_id,
+                "action_type": action_type,
+                "target_user_id": target_user_id,
+                "opportunity_id": opportunity_id,
+                "report_id": report_id,
+                "action_note": (action_note or "").strip()[:255] or None,
+                "created_at": datetime(2026, 12, 3, 12, 0),
+            })
+            return aid
+
+        def mod_list_recent(action_types, limit=10):
+            items = []
+            for a in reversed(db_state["moderation_actions"]):
+                if a["action_type"] not in action_types:
+                    continue
+                admin = find_by_id(a["admin_id"])
+                target = find_by_id(a["target_user_id"]) if a["target_user_id"] else None
+                opp = Opportunity.find_by_id(a["opportunity_id"]) if a["opportunity_id"] else None
+                items.append({
+                    **a,
+                    "admin_name": admin.full_name if admin else "Admin",
+                    "target_name": target.full_name if target else None,
+                    "target_email": target.email if target else None,
+                    "opportunity_title": opp.title if opp else None,
+                })
+                if len(items) >= limit:
+                    break
+            return items
+
+        class _FakeTx:
+            def __init__(self):
+                self._rep_snap = {
+                    rid: (r.status, r.resolved_at) for rid, r in db_state["reports"].items()
+                }
+                self._notif_len = len(db_state["notifications"])
+                self._mod_len = len(db_state["moderation_actions"])
+                self._opp_snap = {}
+                for r in db_state["reports"].values():
+                    opp = Opportunity.find_by_id(r.opportunity_id)
+                    if opp is not None:
+                        self._opp_snap[opp] = opp.status
+                self.committed = False
+                self.rolled_back = False
+
+            def commit(self):
+                self.committed = True
+
+            def rollback(self):
+                self.rolled_back = True
+                for rid, (st, res_at) in self._rep_snap.items():
+                    if rid in db_state["reports"]:
+                        db_state["reports"][rid].status = st
+                        db_state["reports"][rid].resolved_at = res_at
+                while len(db_state["notifications"]) > self._notif_len:
+                    last_key = max(db_state["notifications"].keys())
+                    del db_state["notifications"][last_key]
+                del db_state["moderation_actions"][self._mod_len:]
+                for opp, st in self._opp_snap.items():
+                    opp.status = st
+
+        monkeypatch.setattr(Report, "create", staticmethod(report_create))
+        monkeypatch.setattr(Report, "find_by_id", staticmethod(report_find_by_id))
+        monkeypatch.setattr(Report, "has_open_report", staticmethod(report_has_open))
+        monkeypatch.setattr(Report, "list_open", staticmethod(report_list_open))
+        monkeypatch.setattr(Report, "find_detail", staticmethod(report_find_detail))
+        monkeypatch.setattr(Report, "resolve", staticmethod(report_resolve))
+        monkeypatch.setattr(Report, "resolve_open_for_opportunity",
+                            staticmethod(report_resolve_open_for_opp))
+        monkeypatch.setattr(ModerationAction, "record", staticmethod(mod_record))
+        monkeypatch.setattr(ModerationAction, "list_recent", staticmethod(mod_list_recent))
+        monkeypatch.setattr(moderation_service, "get_db", lambda: _FakeTx())
+
+        yield db_state
 
 
 def make_app(upload_folder=None):

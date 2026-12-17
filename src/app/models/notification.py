@@ -30,16 +30,17 @@ class Notification:
         return TYPE_LABELS.get(self.notification_type, "Notification")
 
     @staticmethod
-    def create(user_id, notification_type, message):
-        db = get_db()
-        with db.cursor() as cur:
+    def create(user_id, notification_type, message, *, db=None, commit=True):
+        conn = db or get_db()
+        with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO notifications (user_id, message, notification_type) "
                 "VALUES (%s, %s, %s)",
                 (user_id, message, notification_type),
             )
             notification_id = cur.lastrowid
-        db.commit()
+        if commit:
+            conn.commit()
         return notification_id
 
     @staticmethod
