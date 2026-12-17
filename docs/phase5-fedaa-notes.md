@@ -33,3 +33,43 @@
 - "Suspended/unapproved employer cannot publish" preserved (existing behavior) and not bypassable.
 - Existing tests that submit now-invalid data (e.g. too-short/placeholder values) will be updated to use valid values; noted in test commit.
 
+## Round 2 — input validation (registration, organization profile, listing editor)
+
+### What changed
+- `src/app/utils/constants.py` is now the single source of truth for limits, option lists, skill groups, stop/common-password lists, meaningful-text thresholds, and HTML5 mirror patterns. `validators.py` re-exports names so old imports keep working; controllers, models and templates read the same constants (templates via the app context processor `validation`).
+- Registration (Rozina's module): only the name/email/password rules, shared password field, strength hint and their tests were touched. `User.clean_registration()` returns `(cleaned_without_password, errors, password)`; the password is never echoed/logged with form values. Both roles get the same rules. Login/session logic and hashing are unchanged; existing demo hashes (`Password123`) still authenticate. Student university-email domain behavior is not present in the code; no rule was added or loosened.
+- Password field: reusable `auth/_password_field.html` macro with a real `<button type="button">`, inline SVG eye/eye-off, `aria-label` `Show password`/`Hide password`, `aria-pressed`, `aria-controls`, and a 44px hit area. `static/js/password_toggle.js` is vanilla JS and resets to hidden on load. Used on register (with guidance-only strength checklist) and login (no checklist).
+- Organization profile: structured Industry dropdown + "Other (specify)" text, City + Country dropdowns, required Organization type, stricter organization name and description, strict website normalization. New nullable `city`, `country`, `organization_type` columns; existing `location` still stores `"<City>, <Country>"`. Legacy industry/country values stay selected and are accepted when unchanged. Organization type is shown as a badge.
+- Listing editor: grouped skills picker with custom skill entry and repeated/hidden field support; eligibility dropdown keeps human-readable text; description uses the shared meaningful-text validator for drafts and publishes; instructions are optional but meaningful when present. Ownership/approval/publish checks were kept.
+- Database: `src/database/migrations/003_employer_profile_city_country_type.sql` idempotently adds the three columns and backfills from `location` by splitting on the last comma. `schema.sql` and `seed_employer.sql` were updated consistently; seed descriptions/listings now satisfy the new rules and remain loadable.
+
+### Assumptions / design choices
+- Server validation is authoritative; HTML5/JS are usability mirrors only. Invalid POST returns 400 with field errors, cleaned values preserved, nothing saved.
+- Email max stays at 120 to match `users.email` and `employer_profiles.contact_email`; stored lowercase. Digits are allowed in emails, but a digits-only local part is not.
+- Full name accepts Unicode letters/spaces/hyphen/apostrophe/period, ≥2 letters, no digits. Organization name requires letters to outnumber digits, so `3M Egypt` and `Brightworks 2` pass while `23456` and `A12345` fail.
+- Password rule applies only when a new password is set (registration; any future change-password path), never at login. Strength errors list missing requirements exactly and never include the password itself.
+- Website accepts bare domains and prepends `https://`; it rejects credentials, IP/localhost, ports, bad labels, and non-http(s) schemes. Normalized host is lowercase with trailing slash/fragment removed.
+- Meaningful text is a deterministic offline heuristic (letters ratio, word-length/noise limits, no-vowel and average-length checks for Latin text, unique/common-word checks, forgiving context matching). It is a quality filter, not semantic AI; unusual valid prose could be rejected and some nonsense could pass.
+- Skills and eligibility remain human-readable comma-separated/text values in the existing columns. `0` skills is valid for a draft; publish requires 1–15. Forged values are rejected unless they exactly equal the unchanged legacy stored value.
+- New CSS reuses existing colors/tokens/classes; no framework, font, palette, CDN, or library was added. Interactive controls are keyboard accessible with labels/aria and ~44px hit areas.
+
+### Exact untested items (do not claim otherwise)
+- MySQL was not available/started locally. `schema.sql`, `seed.sql`, `seed_employer.sql`, and migration `003` were **not executed against a live MySQL 8 database**; only reviewed and exercised through in-memory pytest stand-ins.
+- Browser/manual UI checks were **not run**: password eye toggle and strength highlight, industry "Other" reveal, dropdowns/legacy selected values, skills picker chips/custom skill/de-dup, 360px layout, keyboard focus and screen-reader labels.
+- NFR-03 session/security checks were **not run**.
+- No browser automation, no live DB integrity/CHECK enforcement, and no deployment configuration was validated.
+
+### Manual checklist (to run before PR)
+1. Start MySQL 8 and run `schema.sql`, `seed.sql`, `seed_employer.sql`; then run migration `003` on an existing DB and confirm it is safe twice.
+2. Register a student and an employer with `StrongPass123!`: confirm both get the same name/email/password errors, email is stored lowercase, password is not re-rendered, and the eye toggle shows/hides with correct `aria-label`/`aria-pressed`.
+3. Confirm a seeded account with `Password123` logs in; confirm a weak password is rejected only on registration, not login.
+4. Open `/employer/profile`: choose each industry, verify "Other (specify)" reveals the custom input and saves title-cased text; verify City/Country/Type dropdowns, legacy values stay selected, and `location` still reads `Cairo, Egypt`.
+5. Try `23456`, `A12345`, `3M Egypt`, `Brightworks 2`, `https://user:pass@example.com`, `ftp://example.com`, and `brightworks.example.com`; confirm the exact messages and normalization.
+6. Open the listing editor: select grouped skills, add a custom skill, duplicate a skill, publish with 0 skills / short description / forged eligibility; confirm 1–15 de-duped skills and human-readable eligibility storage.
+7. Check an unchanged legacy eligibility/dropdown value on edit; check forged `status`, `employer_id`, `employer_profile_id`, `verification_status` are ignored.
+8. Resize to 360px, tab through every new control, verify labels/errors and ~44px tap targets; confirm no new framework/font/palette/CDN was introduced.
+
+### Status
+- Part 2 (FR-12 close, FR-13 archive, FR-27 report, FR-28 moderation, consolidated schema/seed, `.env.example`, NFR-03, report sections/PR description) remains pending on `feature/moderation-and-schema`. `origin/feature/admin-accounts` has Rozina's `ModerationAction`; no competing model/table was created.
+- All commits for Round 2 are local only on `fix/employer-input-validation`. Nothing was pushed, no PR was opened or merged, and no write to GitHub was performed.
+

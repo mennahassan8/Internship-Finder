@@ -1,74 +1,79 @@
-# Input Validation (Fedaa ? Phase 4 scope)
+# Input validation (Fedaa — Phase 4 + Round 2)
 
-This document covers input restrictions for **my Phase 4 module only**:
-- FR-07 Manage Organization Profile
-- FR-09 Create Opportunity Draft
-- FR-10 Edit Opportunity
-- FR-11 Publish Opportunity
+This document covers the validation I own:
 
-Out of scope (not modified): registration/login/student profile, CV upload/apply, search filters. Any missing validation noticed there is listed in `docs/phase5-fedaa-notes.md` under "Out of scope findings".
+- **Phase 4 / Round 1:** FR-07 Manage Organization Profile, FR-09 Create Opportunity Draft, FR-10 Edit Opportunity, FR-11 Publish Opportunity.
+- **Round 2:** registration name/email/password rules and password visibility, organization profile structure (industry, city/country, type, website, description), and the listing editor skills picker / eligibility / meaningful description.
+
+Registration code belongs to Rozina. Round 2 only touches the name, email and password rules, the shared password field, and their tests. Login/session logic, hashing, student university-email placeholders, CV/search, and other modules were not refactored.
 
 ## Enforcement layers (defense in depth)
 
-1. **Server-side (authoritative):** `src/app/utils/validators.py` centralizes normalization and validation. It returns cleaned values + field-level errors. Controllers whitelist only known form fields and never trust raw request data (extra fields such as `status`, `employer_id`, `verification_status` are ignored). Invalid submissions return HTTP 400, show field-level errors, keep entered values, and save nothing.
-2. **Client-side (usability):** HTML5 constraints in `src/app/views/employer/profile.html` and `src/app/views/employer/listing_editor.html` (`required`, `maxlength`/`minlength`, `type=email/tel/url/date`, `pattern` + title hints, `<select>` for enums).
-3. **Database/model consistency:** model limits/constants aligned with validation; schema keeps existing column names/types compatible (no column renames). See notes for DB changes.
+1. **Server-side (authoritative):** `src/app/utils/validators.py` normalizes and validates every field and returns cleaned values plus field-level errors. Controllers whitelist known form fields; forged keys such as `status`, `employer_id`, `verification_status`, `employer_profile_id` are ignored. Invalid submissions return HTTP 400, preserve cleaned entered values, and save nothing.
+2. **Client-side (usability):** HTML5 constraints in the existing Jinja templates (`required`, `maxlength`/`minlength`, `type=email/tel/url/date`, `pattern`, `<select>`). Numeric limits and HTML patterns are injected from `src/app/utils/constants.py` through the app context processor, so server and UI cannot drift.
+3. **Database/model consistency:** model limits use the same constants. Existing column names and human-readable text are unchanged; new Round 2 columns are nullable and backfilled (see `src/database/migrations/003_employer_profile_city_country_type.sql`).
 
-## Common rules
+Common rules: trim/collapse whitespace, NFC normalize, reject control characters, plain text only (no `<`/`>`), parameterized SQL only, and server-side ownership checks. Values are preserved on error; nothing is saved on invalid submit.
 
-- Trim leading/trailing whitespace, collapse repeated inner spaces, normalize Unicode (NFC).
-- Reject control characters / NUL bytes.
-- Single-line fields reject `<` and `>` (prevents script/tag injection in text fields).
-- Long text fields are plain text only (no `<`/`>`), must contain meaningful letters, and reject repeated-character noise.
-- Errors are field-level and human-readable; values are preserved on error; nothing is saved on invalid submit.
-- Parameterized SQL / existing DB access patterns only (no string-built SQL).
-- Ownership enforced server-side (employer can edit only own organization/listings). URL IDs are integers via Flask route converters; ownership is rechecked.
-- Existing business rules preserved: suspended/unapproved employer cannot publish (FR-11), and status/owner cannot be changed through form fields.
+## Registration (Round 2, shared by students and employers)
+
+| Field | Rule |
+|---|---|
+| Full name | 2–60 chars; Unicode letters, spaces, hyphen, apostrophe, period only; at least 2 letters; digits rejected with `Full name can contain letters only (no numbers).` |
+| Email | Valid `local@domain.tld`, max 120 chars (matches `users.email`); local part may use letters/digits/`._+-` but must contain a letter — digits-only local part is rejected with `Email must include letters before the @ (numbers alone are not allowed).`; no spaces, no consecutive dots; valid domain labels and alphabetic TLD ≥2; stored lowercase. |
+| Password | 8–64 chars, no spaces, upper + lower + digit + special (`!@#$%^&*()_+-=[]{};':",.<>/?\|`~`); must not contain the email local part or full-name tokens of ≥4 chars; not in a small common-password list. Missing requirements are listed exactly, e.g. `Password needs a special character.` Login does **not** run the new-password rules, so existing demo hashes (`Password123`) still authenticate. |
+| Role | Only `student` or `employer`. |
+| Organization name | Required only for employer registration; same rules as profile organization name. |
+
+The password is returned separately by `User.clean_registration()` and is never echoed into a re-rendered form or logged with form values. The reusable `auth/_password_field.html` macro renders a real `<button type="button">` with inline SVG eye/eye-off icons, `aria-label` toggling `Show password`/`Hide password`, `aria-pressed`, and a 44px hit area. `static/js/password_toggle.js` is vanilla JS and resets the field to hidden on load. The register-page strength checklist is guidance only; server validation remains authoritative. Login uses the same field macro but no strength checklist.
+
+Student university-email domain behavior was not found in the code (only `.edu` placeholder labels/demo data); no rule was added, removed, or loosened.
 
 ## FR-07 Organization Profile (`/employer/profile`)
 
-| Field | Required | Rules |
+| Field | Required | Round 2 rule |
 |---|---|---|
-| Organization name | Yes | 2-100 chars; must contain at least one letter; allowed letters (Unicode), digits, spaces, `& . , ' - ( )`; no `<`/`>`. |
-| Description | Yes | 20-1000 chars plain text; must contain letters/meaningful text; no `<`/`>` or control chars. |
-| Industry | Yes | 2-60 chars; must contain a letter; allowed letters, spaces, `& - /`. (Kept as text input to match existing UI/DB; constrained.) |
-| Location | Yes | 2-100 chars; must contain a letter; allowed letters, digits, spaces, `, . - '`. |
-| Contact email | Yes | Valid `local@domain.tld` format; local part must include a letter and cannot be digits-only; allowed local chars letters/digits/`._+-`; domain labels letters/digits/hyphens; TLD >=2 letters; no spaces, no consecutive dots; max 120 chars (DB-safe); stored lowercase. |
-| Contact phone | No | Optional. 7-15 digits after stripping formatting; allowed `+`, spaces, digits, `-`, `( )`; no letters. |
-| Website | No | Optional. Valid `http://` or `https://` URL with a real host containing a dot; max 255 chars; no spaces; rejects `javascript:`/`data:`/other schemes. |
-| Organization size | No | Optional. Must be one of the allowed fixed options (`1-10`, `11-50`, `51-200`, `201-500`, `501-1000`, `1000+`). |
-| Contact person name | N/A | Not present in current form/model; no DB/UI field added. If added later, rule: 2-60 chars, Unicode letters/spaces/`- ' .` only, no digits. |
+| Organization name | Yes | 2–100 chars; Unicode letters, digits, spaces, `& . , ' - ( )`; at least 2 letters and **more letters than digits** (`3M Egypt`, `Brightworks 2` pass; `23456`, `A12345` fail). Exact error: `Organization name must contain more letters than numbers.` |
+| Industry | Yes | Fixed alphabetical `<select>` from `INDUSTRY_OPTIONS`, ending `Other (specify)`. Choosing Other reveals a text input: 2–60 chars, letters/spaces/`& , -`, ≥2 letters, no digits; saved title-cased. Legacy free text is kept selected and accepted when unchanged. |
+| City | Yes | 2–60 chars, letters/spaces/hyphen/apostrophe/period, no digits. |
+| Country | Yes | Fixed `COUNTRIES` `<select>` (Egypt first). Legacy value kept selected and accepted when unchanged. |
+| Organization type | Yes | Fixed `<select>`: `Startup`, `National`, `International`; stored in the new `organization_type` column and shown as a badge. |
+| Location | Derived | Still stored as the human-readable `"<City>, <Country>"` in the existing `location` column so search/details pages keep working. |
+| Description / About | Yes | 50–1500 chars plain text, ≥10 words, deterministic meaningful-text heuristic, tolerant relevance check to name and industry. Off-topic filler gets `Describe what <Organization> does in <Industry> (for example your services, products, clients or mission).` Generic short error: `Description must be at least 50 characters.` |
+| Contact email | Yes | Same shared email validator as registration; max 120 chars; stored lowercase. |
+| Contact phone | No | 7–15 digits after stripping formatting; allowed `+`, spaces, digits, `-`, `( )`; no letters. |
+| Website | No | Optional. Bare domains such as `brightworks.example.com` are auto-prefixed with `https://`; only http/https; no spaces/controls/credentials/IP/localhost/ports/bad labels/labels >63/length >255/non-letter TLD <2/consecutive dots. Generic error: `Enter a valid website such as https://www.example.com`; credentials error: `Website can't include a username or password.` Host is lowercased and trailing slash/fragment removed. |
+| Organization size | No | Fixed options: `1-10`, `11-50`, `51-200`, `201-500`, `501-1000`, `1000+`. |
+| Contact person name | N/A | No column/form field exists; none was added. |
 
 ## FR-09 / FR-10 / FR-11 Opportunity (`/employer/listings/...`)
 
-| Field | Draft (FR-09) | Publish (FR-11) | Rules |
+| Field | Draft | Publish | Round 2 rule |
 |---|---|---|---|
-| Title | Required | Required | 3-100 chars; must contain at least one letter; allowed letters, digits, spaces, `& . , + # / ( ) -`; no `<`/`>`. |
-| Description | Optional | Required | 30-5000 chars plain text when provided/required; must contain meaningful letters; no `<`/`>` or control chars. |
-| Type | Optional | Required | Fixed set only (existing repo values): `internship`, `full_time`, `part_time`, `training`, `other`. |
-| Location | Optional | Required unless remote | 2-100 chars; must contain a letter; allowed letters, digits, spaces, `, . - '`. |
-| Work arrangement / remote status | Optional | Required | Fixed set only: `on_site`, `remote`, `hybrid`. |
-| Required skills | Optional | Required (>=1) | Comma-separated list; 1-15 skills; each 1-40 chars; allowed letters/digits/spaces/`+ # . / -` (supports C++, C#, .NET, CI/CD); trims and de-duplicates case-insensitively; rejects empty items (`,,`). |
-| Eligibility | Optional | Required | 5-500 chars plain text; must contain meaningful letters; no `<`/`>`. |
-| Deadline | Optional | Required | Valid ISO date (`YYYY-MM-DD`), real calendar date; must not be in the past on create/edit (FR-10); must be in the future to publish (FR-11); max 2 years ahead. |
-| Application instructions | Optional | Optional | Plain text, max 1000 chars when provided; no `<`/`>`. |
+| Title | Required | Required | 3–100 chars, at least one letter, allowed letters/digits/spaces/`& . , + # / ( ) -`. |
+| Description | Optional | Required | 50–5000 chars plain text, ≥10 words, same meaningful-text heuristic with context from title, type and skills. Short error: `Description must be at least 50 characters`. |
+| Type | Optional | Required | Fixed existing values: `internship`, `full_time`, `part_time`, `training`, `other`. |
+| Location | Optional | Required unless remote | 2–120 chars, at least one letter; human-readable text unchanged. |
+| Remote status | Optional | Required | Fixed values: `on_site`, `remote`, `hybrid`. |
+| Required skills | Optional | 1–15 | Skills picker with grouped checkboxes (repeated `required_skills` fields) plus a hidden comma-joined value; custom skill 2–40 chars, letters/digits/spaces/`+ # . / -`, ≥1 letter, no `</>`, no duplicates. De-duped case-insensitively and saved as the same comma-separated text (`Python, SQL, C++, C#, .NET, CI/CD`). `0` skills allowed for drafts. |
+| Eligibility | Optional | Required | Fixed readable dropdown (`ELIGIBILITY_OPTIONS`) stored as human-readable text. Forged/new free text is rejected; an unchanged legacy stored value remains selected and accepted. |
+| Deadline | Optional | Required | Real ISO date, future for publish, ≤2 years ahead. |
+| Application instructions | Optional | Optional | If provided: 20–1000 chars, ≥4 words, meaningful-text junk checks; no topic relevance requirement. |
+| Status / owner | Ignored | Ignored | Never taken from the form; publish still requires a draft, an approved employer, and ownership. |
 
-## Security / integrity notes
+## Meaningful-text heuristic (documented limitation)
 
-- Form handlers whitelist only known fields. Forged fields (`status`, `employer_id`, `verification_status`, etc.) are ignored.
-- Ownership checks prevent editing/publishing/closing/archiving another employer's listing.
-- Publish still requires approved employer profile and draft status (existing FR-11 behavior preserved).
-- Edit remains limited to draft/published listings; published edits keep status/publication date.
-- All user-visible text is rendered escaped by Jinja templates (no raw HTML rendering added).
+`validate_meaningful_text()` is one deterministic offline heuristic, not semantic AI: normalize + length/word counts; letters ≥70% of non-space characters; no word >25 chars; no repeated-character run >3; no-vowel words ≤15% and average word length 2–14 for Latin text (skipped for Arabic); unique-word ratio ≥0.4; common stop-words or clear sentence structure; forgiving case-insensitive/stem relevance to provided context. It can miss unusual but valid prose and may reject deliberate nonsense that happens to satisfy the thresholds.
 
-## Files (Part 1)
+## Files
 
-- `src/app/utils/validators.py` ? central normalization/validation
-- `src/app/models/employer_profile.py` ? uses central validator + cleaned values
-- `src/app/models/opportunity.py` ? uses central validator + cleaned values
-- `src/app/controllers/employer_profile_controller.py` ? whitelist + field errors + keep values
-- `src/app/controllers/opportunity_controller.py` ? whitelist + field errors + keep values
-- `src/app/views/employer/profile.html` ? HTML5 constraints / field errors
-- `src/app/views/employer/listing_editor.html` ? HTML5 constraints / field errors
-- `tests/test_input_validation.py` ? validator unit tests
-- `tests/test_employer_opportunities.py` ? updated assertions for tightened rules
+- `src/app/utils/constants.py` — limits, options, skills groups, word lists, HTML mirror patterns (single source of truth).
+- `src/app/utils/validators.py` — authoritative validators; re-exports constants for older imports.
+- `src/app/models/user.py`, `src/app/controllers/auth_controller.py` — registration cleaning, non-echo of password.
+- `src/app/models/employer_profile.py`, `src/app/controllers/employer_profile_controller.py` — structured profile fields and legacy handling.
+- `src/app/models/opportunity.py`, `src/app/controllers/opportunity_controller.py` — picker values, eligibility legacy, publish errors.
+- `src/app/views/auth/`, `src/app/views/employer/` — reusable password field, dropdowns, skills picker.
+- `src/app/static/js/password_toggle.js`, `src/app/static/js/skills_picker.js` — vanilla JS.
+- `src/app/static/css/style.css`, `src/app/static/css/employer.css` — minimal additions using existing tokens.
+- `src/database/migrations/003_employer_profile_city_country_type.sql`, `src/database/schema.sql`, `src/database/seed_employer.sql`.
+- `tests/test_input_validation.py`, `tests/test_auth.py`, `tests/test_employer_opportunities.py` and shared password fixtures in `tests/conftest.py`.
