@@ -17,16 +17,17 @@ def register():
         return render_template("auth/register.html", form={}, errors={})
 
     form = {
-        "full_name": request.form.get("full_name", "").strip(),
-        "email": request.form.get("email", "").strip(),
+        "full_name": request.form.get("full_name", ""),
+        "email": request.form.get("email", ""),
         "role": request.form.get("role", "student"),
         "organization_name": request.form.get("organization_name", "").strip(),
     }
     password = request.form.get("password", "")
 
-    errors = User.validate_registration(
+    cleaned, errors, password = User.clean_registration(
         form["full_name"], form["email"], password, form["role"]
     )
+    form.update(cleaned)  # normalized values only; password is never echoed
     if form["role"] == "employer" and not form["organization_name"]:
         errors["organization_name"] = "Organization name is required for employers."
 

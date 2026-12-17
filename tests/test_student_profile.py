@@ -1,7 +1,7 @@
 import pytest
 
 from app.models.student_profile import StudentProfile
-from conftest import register_data
+from conftest import TEST_PASSWORD, register_data
 
 VALID = {"full_name": "Sara Ali", "university": "Zewail City", "program": "Computer Science",
          "graduation_year": "2027", "skills": "python, sql", "interests": "data",
@@ -16,7 +16,7 @@ def test_guest_cannot_open_profile(client):
 def test_employer_cannot_open_student_profile(client):
     client.post("/register", data=register_data(email="hr@co.com", role="employer",
                                                 organization_name="Co"))
-    client.post("/login", data={"email": "hr@co.com", "password": "secret123"})
+    client.post("/login", data={"email": "hr@co.com", "password": TEST_PASSWORD})
     assert client.get("/student/profile").status_code == 403
 
 

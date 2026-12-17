@@ -11,7 +11,7 @@ from app.models.cv import CV, MAX_FILE_SIZE_BYTES
 from app.models.employer_profile import EmployerProfile
 from app.models.opportunity import Opportunity
 from app.models.user import User
-from conftest import make_app, register_data, sign_in
+from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
 VALID_PDF = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
 FUTURE = date.today() + timedelta(days=30)
@@ -86,7 +86,7 @@ def _seed_employer_and_opp(client, fake_db, opp_store, email="hr@brightworks.com
                            org_name="Brightworks", status="published", deadline=FUTURE,
                            title="Software Engineering Intern"):
     if email.lower() not in fake_db["users"]:
-        User.register(f"{org_name} HR", email.lower(), "secret123", "employer")
+        User.register(f"{org_name} HR", email.lower(), TEST_PASSWORD, "employer")
     user = fake_db["users"][email.lower()]
     if user.user_id not in opp_store["employers"]:
         pid = len(opp_store["employers"]) + 1

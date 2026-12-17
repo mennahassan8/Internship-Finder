@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from conftest import make_app, register_data, sign_in
+from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
 
 def test_suspended_while_signed_in_loses_session(student_client, fake_db):
@@ -35,7 +35,7 @@ def test_new_session_on_login(client):
 @pytest.mark.parametrize("bad_next", ["//evil.com", "/\\evil.com", "https://evil.com", "evil.com"])
 def test_login_never_redirects_outside(client, bad_next):
     client.post("/register", data=register_data())
-    resp = client.post("/login", data={"email": "sara@example.com", "password": "secret123",
+    resp = client.post("/login", data={"email": "sara@example.com", "password": TEST_PASSWORD,
                                        "next": bad_next})
     assert "evil.com" not in resp.headers["Location"]
 
@@ -67,7 +67,7 @@ def test_full_flow_with_tokens(csrf_client, fake_db):
     t = token_from(csrf_client.get("/register").data)
     assert csrf_client.post("/register", data={**register_data(), "csrf_token": t}).status_code == 302
     t = token_from(csrf_client.get("/login").data)
-    resp = csrf_client.post("/login", data={"email": "sara@example.com", "password": "secret123",
+    resp = csrf_client.post("/login", data={"email": "sara@example.com", "password": TEST_PASSWORD,
                                             "csrf_token": t})
     assert "/home" in resp.headers["Location"]
     t = token_from(csrf_client.get("/student/profile").data)
@@ -83,7 +83,7 @@ def test_forged_logout_does_not_sign_out(csrf_client):
     t = token_from(csrf_client.get("/register").data)
     csrf_client.post("/register", data={**register_data(), "csrf_token": t})
     t = token_from(csrf_client.get("/login").data)
-    csrf_client.post("/login", data={"email": "sara@example.com", "password": "secret123",
+    csrf_client.post("/login", data={"email": "sara@example.com", "password": TEST_PASSWORD,
                                      "csrf_token": t})
     assert csrf_client.post("/logout").status_code == 400
     assert csrf_client.get("/student/dashboard").status_code == 200

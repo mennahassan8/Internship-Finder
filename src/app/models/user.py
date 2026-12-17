@@ -1,12 +1,12 @@
-import re
-
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..db import get_db
+from ..utils.constants import PASSWORD_MIN, ROLES
+from ..utils.validators import (
+    validate_email, validate_full_name, validate_new_password,
+)
 
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-ROLES = ("student", "employer")
-MIN_PASSWORD_LENGTH = 8
+MIN_PASSWORD_LENGTH = PASSWORD_MIN  # kept for older imports; strength rule lives in validators
 
 
 class User:
@@ -21,27 +21,46 @@ class User:
         self.created_at = created_at
 
     @staticmethod
-    def validate_registration(full_name, email, password, role):
-        errors = {}
-        if not full_name:
-            errors["full_name"] = "Full name is required."
-        elif len(full_name) > 100:
-            errors["full_name"] = "Full name must be at most 100 characters."
+    def clean_registration(full_name, email, password, role):
+        """Return (cleaned_without_password, errors, password).
 
-        if not email:
-            errors["email"] = "Email is required."
-        elif len(email) > 120 or not EMAIL_PATTERN.match(email):
-            errors["email"] = "Enter a valid email address."
-        elif User.find_by_email(email) is not None:
+        The password is deliberately excluded from ``cleaned`` so it can never
+        be echoed back into a re-rendered form or logged with the form values.
+        """
+        errors = {}
+        cleaned = {"full_name": "", "email": "", "role": ""}
+
+        name, err = validate_full_name(full_name, required=True)
+        cleaned["full_name"] = name
+        if err:
+            errors["full_name"] = err
+
+        normalized_email, err = validate_email(
+            email, required=True, field_label="Email"
+        )
+        cleaned["email"] = normalized_email
+        if err:
+            errors["email"] = err
+
+        if role in ROLES:
+            cleaned["role"] = role
+        else:
+            errors["role"] = "Choose Student or Employer."
+
+        pwd_error = validate_new_password(
+            password, email=normalized_email, full_name=name
+        )
+        if pwd_error:
+            errors["password"] = pwd_error
+
+        if not errors and User.find_by_email(normalized_email) is not None:
             errors["email"] = "An account with this email already exists."
 
-        if not password:
-            errors["password"] = "Password is required."
-        elif len(password) < MIN_PASSWORD_LENGTH:
-            errors["password"] = f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+        return cleaned, errors, password
 
-        if role not in ROLES:
-            errors["role"] = "Choose Student or Employer."
+    @staticmethod
+    def validate_registration(full_name, email, password, role):
+        _, errors, _ = User.clean_registration(full_name, email, password, role)
         return errors
 
     def authenticate(self, password):

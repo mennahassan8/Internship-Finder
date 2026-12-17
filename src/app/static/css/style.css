@@ -203,3 +203,27 @@ a:hover { text-decoration: underline; }
   .logout-form { border-top: 1px solid var(--border); }
   .nav-logout { width: 100%; text-align: left; border: none; border-radius: 0; padding: 14px 20px; }
 }
+
+/* ---------- password field with show/hide toggle (shared by register/login) ---------- */
+.password-input-wrap { position: relative; }
+.password-input-wrap input { padding-right: 54px !important; }
+.password-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  min-width: 44px; min-height: 44px; padding: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 8px; background: transparent;
+  color: var(--muted); cursor: pointer;
+}
+.password-toggle:hover { background: var(--primary-light); color: var(--primary); }
+.password-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.strength-checklist {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px;
+  margin: 10px 0 0; padding: 0; color: var(--muted); font-size: .82rem;
+}
+.strength-checklist li { display: inline-flex; align-items: center; gap: 5px; }
+.strength-mark {
+  display: inline-grid; place-items: center; width: 18px; height: 18px;
+  border-radius: 50%; background: #e8edf3; color: var(--muted); font-weight: 700;
+}
+.strength-checklist li.met { color: var(--success); }
+.strength-checklist li.met .strength-mark { background: var(--success-bg); color: var(--success); }

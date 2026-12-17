@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "auth/_password_field.html" import password_field with context %}
 {% block title %}Create account{% endblock %}
 {% block page_class %}auth-page{% endblock %}
 {% block content %}
@@ -21,9 +22,15 @@
 
     <div class="field">
       <label for="full_name">Full name <span class="req">*</span></label>
-      <input id="full_name" name="full_name" placeholder="Your full name" maxlength="100"
-             value="{{ form.get('full_name', '') }}" class="{{ 'invalid' if errors.full_name }}">
-      {% if errors.full_name %}<p class="field-error">{{ errors.full_name }}</p>{% endif %}
+      <input id="full_name" name="full_name" placeholder="Your full name"
+             minlength="{{ validation.FULL_NAME_MIN }}" maxlength="{{ validation.FULL_NAME_MAX }}" required
+             pattern="{{ validation.NAME_HTML_PATTERN }}"
+             title="2-60 letters only (spaces, hyphens, apostrophes and dots are allowed)."
+             value="{{ form.get('full_name', '') }}"
+             class="{{ 'invalid' if errors.full_name }}"
+             {% if errors.full_name %}aria-invalid="true" aria-describedby="full_name-error"{% endif %}>
+      <p class="field-hint">Letters only, {{ validation.FULL_NAME_MIN }}-{{ validation.FULL_NAME_MAX }} characters. Names such as O'Brien or Jean-Luc are fine.</p>
+      {% if errors.full_name %}<p class="field-error" id="full_name-error">{{ errors.full_name }}</p>{% endif %}
     </div>
 
     <div class="field" id="org-field">
@@ -36,17 +43,16 @@
 
     <div class="field">
       <label for="email"><span id="email-label">University email</span> <span class="req">*</span></label>
-      <input id="email" name="email" type="email" placeholder="you@university.edu" maxlength="120"
-             value="{{ form.get('email', '') }}" class="{{ 'invalid' if errors.email }}">
-      {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+      <input id="email" name="email" type="email" placeholder="you@university.edu" maxlength="{{ validation.EMAIL_MAX }}"
+             required pattern="{{ validation.EMAIL_HTML_PATTERN }}"
+             title="Use a valid email with letters before the @ (for example maya2@university.edu)."
+             value="{{ form.get('email', '') }}" class="{{ 'invalid' if errors.email }}"
+             {% if errors.email %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      <p class="field-hint">Your email must include letters before the @.</p>
+      {% if errors.email %}<p class="field-error" id="email-error">{{ errors.email }}</p>{% endif %}
     </div>
 
-    <div class="field">
-      <label for="password">Password <span class="req">*</span></label>
-      <input id="password" name="password" type="password" placeholder="8+ characters"
-             class="{{ 'invalid' if errors.password }}">
-      {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
-    </div>
+    {{ password_field('password', 'password', 'Password', validation.PASSWORD_MIN ~ '+ characters', errors, show_strength=true) }}
 
     <button class="btn btn-block" type="submit">Create account</button>
   </form>
@@ -56,6 +62,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/password_toggle.js') }}"></script>
 <script>
   const role = document.getElementById('role');
   const orgField = document.getElementById('org-field');

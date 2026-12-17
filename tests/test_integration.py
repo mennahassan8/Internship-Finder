@@ -2,7 +2,7 @@ import pytest
 from flask import Blueprint
 
 from app.services.auth_service import role_required
-from conftest import make_app, register_data, sign_in
+from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
 
 def build_app_with_teammates(upload_folder=None):

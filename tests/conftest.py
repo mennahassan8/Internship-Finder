@@ -17,6 +17,10 @@ from app.models.opportunity import Opportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
 
+# Registration now requires a strong password; tests use one valid value so
+# fixtures can focus on the behaviour under test.
+TEST_PASSWORD = "StrongPass123!"
+
 
 @pytest.fixture
 def fake_db(monkeypatch):
@@ -280,7 +284,7 @@ def client(fake_db):
 
 def register_data(**overrides):
     data = {"full_name": "Sara Ali", "email": "sara@example.com", "role": "student",
-            "password": "secret123"}
+            "password": TEST_PASSWORD}
     data.update(overrides)
     return data
 
@@ -288,9 +292,9 @@ def register_data(**overrides):
 @pytest.fixture
 def student_client(client):
     client.post("/register", data=register_data())
-    client.post("/login", data={"email": "sara@example.com", "password": "secret123"})
+    client.post("/login", data={"email": "sara@example.com", "password": TEST_PASSWORD})
     return client
 
 
-def sign_in(client, email, password="secret123"):
+def sign_in(client, email, password=TEST_PASSWORD):
     return client.post("/login", data={"email": email, "password": password})
