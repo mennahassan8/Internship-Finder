@@ -159,7 +159,8 @@ a:hover { text-decoration: underline; }
 .logout-form { margin: 0; }
 .nav-logout {
   background: none; border: 1px solid var(--border); border-radius: 8px;
-  padding: 7px 14px; font: inherit; font-weight: 600; color: var(--text); cursor: pointer;
+  min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center;
+  font: inherit; font-weight: 600; color: var(--text); cursor: pointer;
 }
 .nav-logout:hover { background: var(--primary-light); color: var(--primary); }
 
@@ -309,4 +310,33 @@ a:hover { text-decoration: underline; }
   .action-row .btn, .action-row a.btn { width: 100%; }
   .admin-details { grid-template-columns: 1fr; gap: 2px; }
   .admin-details dt { margin-top: 8px; }
+}
+
+.search-card { margin-bottom: 20px; }
+.search-primary { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+.search-query { flex: 1 1 260px; margin-bottom: 0; min-width: 0; }
+.search-submit { flex: 0 0 auto; }
+.search-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.search-filters .field { margin-bottom: 0; min-width: 0; }
+.search-count { color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+.search-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.search-result-card {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+  padding: 20px 22px;
+}
+.search-result-main { min-width: 0; flex: 1 1 240px; }
+.search-result-title { font-size: 1.12rem; margin: 0 0 6px; overflow-wrap: anywhere; }
+.search-result-meta { margin: 0 0 6px; color: var(--text); font-weight: 500; font-size: .95rem; overflow-wrap: anywhere; }
+.search-result-skills { margin: 0 0 6px; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.search-result-deadline { margin: 0; color: var(--primary-dark); font-weight: 600; font-size: .88rem; }
+.search-result-actions { display: flex; align-items: center; }
+@media (max-width: 480px) {
+  .search-submit { width: 100%; }
+  .search-result-card { padding: 16px; }
+  .search-result-actions, .search-result-actions .btn { width: 100%; }
 }
