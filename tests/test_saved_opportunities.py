@@ -7,6 +7,7 @@ from app.models.opportunity import Opportunity
 from app.models.saved_opportunity import (DuplicateSavedOpportunityError,
                                         SavedOpportunity)
 from app.models.user import User
+from app.repositories.opportunity_search_repository import OpportunitySearchRepository
 from conftest import make_app, register_data, sign_in
 
 FUTURE = date.today() + timedelta(days=30)
@@ -64,6 +65,8 @@ def opp_store(monkeypatch):
     monkeypatch.setattr(Opportunity, "find_by_id", staticmethod(opp_find_by_id))
     monkeypatch.setattr(Opportunity, "find_public", staticmethod(opp_find_public))
     monkeypatch.setattr(Opportunity, "search", staticmethod(opp_search))
+    monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(opp_find_public))
+    monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(opp_search))
     return {"employers": employers, "opportunities": opportunities}
 
 

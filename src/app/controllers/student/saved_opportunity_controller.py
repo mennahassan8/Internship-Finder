@@ -2,10 +2,11 @@ from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
 from ...models.application import Application
-from ...models.opportunity import Opportunity
 from ...models.saved_opportunity import (DuplicateSavedOpportunityError,
-                                        SavedOpportunity)
+                                         SavedOpportunity)
 from ...models.student_profile import StudentProfile
+from ...repositories.opportunity_search_repository import OpportunitySearchRepository
+from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
 from ...services.auth_service import is_safe_next, role_required
 
 saved_opportunity_bp = Blueprint(
@@ -22,7 +23,7 @@ def _redirect_target(default_endpoint="saved_opportunity.list_saved"):
 
 def _render_save_error(opp, org, student_profile_id, message):
     flash(message, "error")
-    saved_item = SavedOpportunity.find_by_student_and_opportunity(
+    saved_item = SavedOpportunityRepository.find_by_student_and_opportunity(
         student_profile_id, opp.opportunity_id
     )
     is_closed = opp.status != "published" or not opp.is_open()
@@ -36,7 +37,7 @@ def _render_save_error(opp, org, student_profile_id, message):
 
 
 def _handle_save(opportunity_id):
-    bundle = Opportunity.find_public(opportunity_id)
+    bundle = OpportunitySearchRepository.find_public(opportunity_id)
     if bundle is None:
         abort(404)
 
@@ -49,7 +50,7 @@ def _handle_save(opportunity_id):
         return _render_save_error(opp, org, profile.student_profile_id, error)
 
     try:
-        SavedOpportunity.save(profile.student_profile_id, opp.opportunity_id)
+        SavedOpportunityRepository.save(profile.student_profile_id, opp.opportunity_id)
     except DuplicateSavedOpportunityError as exc:
         return _render_save_error(opp, org, profile.student_profile_id, str(exc))
 
@@ -61,7 +62,7 @@ def _handle_save(opportunity_id):
 @role_required("student")
 def list_saved():
     profile = StudentProfile.get_or_create(session["user_id"])
-    saved_items = SavedOpportunity.list_by_student(profile.student_profile_id)
+    saved_items = SavedOpportunityRepository.list_by_student(profile.student_profile_id)
     applied_ids = Application.applied_opportunity_ids(profile.student_profile_id)
     return render_template(
         "saved/index.html",
@@ -89,12 +90,12 @@ def save(opportunity_id):
 @role_required("student")
 def remove(saved_opportunity_id):
     profile = StudentProfile.get_or_create(session["user_id"])
-    saved_item = SavedOpportunity.find_by_id(saved_opportunity_id)
+    saved_item = SavedOpportunityRepository.find_by_id(saved_opportunity_id)
     if saved_item is None:
         abort(404)
     if saved_item.student_profile_id != profile.student_profile_id:
         abort(403)
 
-    SavedOpportunity.remove(saved_opportunity_id, profile.student_profile_id)
+    SavedOpportunityRepository.remove(saved_opportunity_id, profile.student_profile_id)
     flash("Opportunity removed from saved list.", "success")
     return _redirect_target()

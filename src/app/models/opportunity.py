@@ -266,123 +266,32 @@ class Opportunity:
             conn.commit()
 
     @staticmethod
-    def _organization_from_row(row):
-        return {
-            "employer_profile_id": row.get("profile_employer_profile_id"),
-            "user_id": row.get("organization_user_id"),
-            "organization_name": row.get("organization_name"),
-            "description": row.get("organization_description"),
-            "industry": row.get("organization_industry"),
-            "location": row.get("organization_location"),
-            "website": row.get("organization_website"),
-            "organization_size": row.get("organization_size"),
-            "contact_email": row.get("contact_email"),
-            "contact_phone": row.get("contact_phone"),
-        }
-
-    @staticmethod
-    def _public_select():
-        return (
-            "SELECT " + ", ".join(f"o.{column}" for column in OPPORTUNITY_COLUMNS) + ", "
-            "ep.employer_profile_id AS profile_employer_profile_id, "
-            "ep.user_id AS organization_user_id, "
-            "ep.organization_name, "
-            "ep.description AS organization_description, "
-            "ep.industry AS organization_industry, "
-            "ep.location AS organization_location, "
-            "ep.website AS organization_website, "
-            "ep.organization_size, ep.contact_email, ep.contact_phone "
-            "FROM opportunities o "
-            "JOIN employer_profiles ep "
-            "ON ep.employer_profile_id = o.employer_profile_id "
-        )
-
-    @staticmethod
     def list_published():
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                Opportunity._public_select()
-                + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
-                "ORDER BY o.published_at DESC, o.opportunity_id DESC"
-            )
-            rows = cur.fetchall()
-        return [
-            {
-                "opportunity": Opportunity(**{
-                    column: row[column] for column in OPPORTUNITY_COLUMNS
-                }),
-                "organization": Opportunity._organization_from_row(row),
-            }
-            for row in rows
-        ]
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
+
+        return OpportunitySearchRepository.list_published(db=get_db())
 
     @staticmethod
     def find_public(opportunity_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                Opportunity._public_select()
-                + "WHERE o.opportunity_id = %s AND o.status NOT IN ('draft', 'archived', 'hidden')",
-                (opportunity_id,),
-            )
-            row = cur.fetchone()
-        if not row:
-            return None
-        return {
-            "opportunity": Opportunity(**{
-                column: row[column] for column in OPPORTUNITY_COLUMNS
-            }),
-            "organization": Opportunity._organization_from_row(row),
-        }
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
+
+        return OpportunitySearchRepository.find_public(opportunity_id, db=get_db())
 
     @staticmethod
     def build_search_query(q="", opp_type="", location="", skill="", deadline="",
-                           sort="newest", employer="", limit=10, page=1):
-        sql = Opportunity._public_select() + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
-        params = []
-        if q:
-            if len(q) >= 3:
-                sql += "AND (MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) OR o.title LIKE %s OR ep.organization_name LIKE %s) "
-                params.extend([q, q + "%", q + "%"])
-            else:
-                sql += "AND (o.title LIKE %s OR ep.organization_name LIKE %s) "
-                params.extend([q + "%", q + "%"])
-        if employer:
-            sql += "AND ep.organization_name LIKE %s "
-            params.append(employer + "%")
-        if opp_type:
-            sql += "AND o.type = %s "
-            params.append(opp_type)
-        if location:
-            sql += "AND o.remote_status = 'remote' " if location.lower() == "remote" else "AND o.location LIKE %s "
-            if location.lower() != "remote": params.append(location + "%")
-        if skill:
-            sql += "AND MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) " if len(skill) >= 3 else "AND o.required_skills LIKE %s "
-            params.append(skill if len(skill) >= 3 else "%" + skill + "%")
-        if deadline:
-            sql += "AND o.deadline <= %s "
-            params.append(deadline)
-        if sort == "relevance" and q and len(q) >= 3:
-            sql += "ORDER BY MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) DESC, o.published_at DESC "
-            params.append(q)
-        else:
-            sql += "ORDER BY " + SORT_MAP.get(sort, SORT_MAP["newest"]) + " "
-        try: limit = max(1, min(int(limit), 50))
-        except (TypeError, ValueError): limit = 10
-        try: page = max(1, int(page))
-        except (TypeError, ValueError): page = 1
-        sql += "LIMIT %s OFFSET %s"
-        params.extend([limit, (page - 1) * limit])
-        return sql, params
+                           sort="newest", employer="", limit=DEFAULT_SEARCH_LIMIT, page=1):
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
+
+        return OpportunitySearchRepository.build_search_query(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page
+        )
 
     @staticmethod
-    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest", employer="", limit=10, page=1):
-        db = get_db()
-        sql, params = Opportunity.build_search_query(q, opp_type, location, skill,
-                                                     deadline, sort, employer, limit, page)
-        with db.cursor() as cur:
-            cur.execute(sql, params)
-            rows = cur.fetchall()
-        return [{"opportunity": Opportunity(**{c: row[c] for c in OPPORTUNITY_COLUMNS}),
-                 "organization": Opportunity._organization_from_row(row)} for row in rows]
+    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest",
+               employer="", limit=DEFAULT_SEARCH_LIMIT, page=1):
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
+
+        return OpportunitySearchRepository.search(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page,
+            db=get_db(),
+        )

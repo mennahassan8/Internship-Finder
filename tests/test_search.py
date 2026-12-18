@@ -12,6 +12,8 @@ import search_perf_test  # noqa: E402
 from app.models import opportunity as opp_mod  # noqa: E402
 from app.models.opportunity import (DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT,
                                     Opportunity)  # noqa: E402
+from app.repositories.opportunity_search_repository import \
+    OpportunitySearchRepository  # noqa: E402
 from database import seed_perf_data  # noqa: E402
 
 FUTURE = date.today() + timedelta(days=30)
@@ -166,6 +168,7 @@ def test_search_route_forwards_filters_sort_and_limit_10(client, monkeypatch):
         }]
 
     monkeypatch.setattr(Opportunity, "search", staticmethod(fake_search))
+    monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(fake_search))
 
     resp = client.get(
         "/opportunities?q=software&employer=Brightworks&type=internship"
@@ -199,6 +202,7 @@ def test_search_detail_handles_open_closed_and_missing_listings(client, monkeypa
         return None
 
     monkeypatch.setattr(Opportunity, "find_public", staticmethod(fake_find_public))
+    monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(fake_find_public))
 
     open_resp = client.get("/opportunities/1")
     assert open_resp.status_code == 200

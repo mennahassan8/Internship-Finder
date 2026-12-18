@@ -21,6 +21,8 @@ from app.models.report import Report
 from app.models.saved_opportunity import SavedOpportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
+from app.repositories.opportunity_search_repository import OpportunitySearchRepository
+from app.repositories.saved_opportunity_repository import SavedOpportunityRepository
 from app.services import moderation_service
 
 # Registration now requires a strong password; tests use one valid value so
@@ -387,6 +389,9 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Interview, "cancel", staticmethod(iv_cancel))
         monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
         monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
+        monkeypatch.setattr(OpportunitySearchRepository, "list_published", staticmethod(lambda **kwargs: []))
+        monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(lambda **kwargs: []))
+        monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(lambda oid, **kwargs: None))
 
         def saved_exists(student_profile_id, opportunity_id):
             return any(s.student_profile_id == student_profile_id and
@@ -451,6 +456,15 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(SavedOpportunity, "saved_opportunity_ids", staticmethod(saved_ids))
         monkeypatch.setattr(SavedOpportunity, "saved_map", staticmethod(saved_map))
         monkeypatch.setattr(SavedOpportunity, "list_by_student", staticmethod(saved_list))
+
+        monkeypatch.setattr(SavedOpportunityRepository, "exists", staticmethod(saved_exists))
+        monkeypatch.setattr(SavedOpportunityRepository, "find_by_id", staticmethod(saved_find_by_id))
+        monkeypatch.setattr(SavedOpportunityRepository, "find_by_student_and_opportunity", staticmethod(saved_find_pair))
+        monkeypatch.setattr(SavedOpportunityRepository, "save", staticmethod(saved_save))
+        monkeypatch.setattr(SavedOpportunityRepository, "remove", staticmethod(saved_remove))
+        monkeypatch.setattr(SavedOpportunityRepository, "saved_opportunity_ids", staticmethod(saved_ids))
+        monkeypatch.setattr(SavedOpportunityRepository, "saved_map", staticmethod(saved_map))
+        monkeypatch.setattr(SavedOpportunityRepository, "list_by_student", staticmethod(saved_list))
 
         def notif_create(user_id, notification_type, message, *, db=None, commit=True):
             nid = len(db_state["notifications"]) + 1

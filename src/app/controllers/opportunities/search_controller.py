@@ -1,8 +1,8 @@
 from flask import Blueprint, abort, render_template, request, session
 
-from ...models.opportunity import Opportunity
-from ...models.saved_opportunity import SavedOpportunity
 from ...models.student_profile import StudentProfile
+from ...repositories.opportunity_search_repository import OpportunitySearchRepository
+from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
 
 search_bp = Blueprint("search", __name__)
 
@@ -18,7 +18,7 @@ def index():
     sort = request.args.get("sort", "newest").strip() or "newest"
     page = request.args.get("page", 1, type=int) or 1
 
-    opportunities = Opportunity.search(
+    opportunities = OpportunitySearchRepository.search(
         q=q,
         opp_type=opp_type,
         location=location,
@@ -32,7 +32,7 @@ def index():
     saved_map = {}
     if session.get("role") == "student":
         profile = StudentProfile.get_or_create(session["user_id"])
-        saved_map = SavedOpportunity.saved_map(profile.student_profile_id)
+        saved_map = SavedOpportunityRepository.saved_map(profile.student_profile_id)
 
     return render_template(
         "opportunities/index.html",
@@ -51,7 +51,7 @@ def index():
 
 @search_bp.route("/opportunities/<int:opp_id>")
 def detail(opp_id):
-    record = Opportunity.find_public(opp_id)
+    record = OpportunitySearchRepository.find_public(opp_id)
     if not record:
         abort(404)
 
@@ -61,7 +61,7 @@ def detail(opp_id):
     saved_item = None
     if session.get("role") == "student":
         profile = StudentProfile.get_or_create(session["user_id"])
-        saved_item = SavedOpportunity.find_by_student_and_opportunity(
+        saved_item = SavedOpportunityRepository.find_by_student_and_opportunity(
             profile.student_profile_id, opp_id
         )
 

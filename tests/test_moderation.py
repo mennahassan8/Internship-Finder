@@ -8,6 +8,7 @@ from app.models.moderation_action import ModerationAction
 from app.models.opportunity import Opportunity
 from app.models.report import Report
 from app.models.user import User
+from app.repositories.opportunity_search_repository import OpportunitySearchRepository
 from app.services import moderation_service, notification_service
 from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
@@ -127,6 +128,9 @@ def mod_env(fake_db, monkeypatch):
     monkeypatch.setattr(Opportunity, "list_published", staticmethod(list_published))
     monkeypatch.setattr(Opportunity, "search", staticmethod(search))
     monkeypatch.setattr(Opportunity, "find_public", staticmethod(find_public))
+    monkeypatch.setattr(OpportunitySearchRepository, "list_published", staticmethod(list_published))
+    monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(search))
+    monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(find_public))
     monkeypatch.setattr(
         Opportunity, "set_status",
         lambda self, st, *, db=None, commit=True: setattr(self, "status", st),
