@@ -1,7 +1,7 @@
 import os
 import sys
 import tempfile
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from werkzeug.security import generate_password_hash
@@ -41,6 +41,8 @@ def fake_db(monkeypatch):
             "history": {},
             "interviews": {},
             "employers": {},
+            "employer_profiles": {},
+            "opportunities": {},
             "notifications": {},
             "reports": {},
             "moderation_actions": [],
@@ -87,9 +89,27 @@ def fake_db(monkeypatch):
 
         def employer_create_pending(user_id, organization_name):
             db["employers"][user_id] = organization_name
-            return len(db["employers"])
+            eid = max(db["employer_profiles"], default=0) + 1
+            db["employer_profiles"][eid] = EmployerProfile(
+                employer_profile_id=eid,
+                user_id=user_id,
+                organization_name=organization_name,
+                verification_status="pending",
+            )
+            return eid
+
+        def emp_find_by_id(employer_profile_id):
+            return db["employer_profiles"].get(employer_profile_id)
+
+        def emp_find_by_user_id(user_id):
+            return next(
+                (e for e in db["employer_profiles"].values() if e.user_id == user_id),
+                None,
+            )
 
         monkeypatch.setattr(EmployerProfile, "create_pending", staticmethod(employer_create_pending))
+        monkeypatch.setattr(EmployerProfile, "find_by_id", staticmethod(emp_find_by_id))
+        monkeypatch.setattr(EmployerProfile, "find_by_user_id", staticmethod(emp_find_by_user_id))
 
         def cv_get_active(student_profile_id):
             matches = [
@@ -387,11 +407,74 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Interview, "schedule", staticmethod(iv_schedule))
         monkeypatch.setattr(Interview, "reschedule", staticmethod(iv_reschedule))
         monkeypatch.setattr(Interview, "cancel", staticmethod(iv_cancel))
-        monkeypatch.setattr(Opportunity, "list_published", staticmethod(lambda: []))
-        monkeypatch.setattr(Opportunity, "search", staticmethod(lambda **kwargs: []))
-        monkeypatch.setattr(OpportunitySearchRepository, "list_published", staticmethod(lambda **kwargs: []))
-        monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(lambda **kwargs: []))
-        monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(lambda oid, **kwargs: None))
+        def _opp_bundle(opp):
+            emp = EmployerProfile.find_by_id(opp.employer_profile_id)
+            return {
+                "opportunity": opp,
+                "organization": {
+                    "employer_profile_id": emp.employer_profile_id if emp else opp.employer_profile_id,
+                    "user_id": emp.user_id if emp else None,
+                    "organization_name": emp.organization_name if emp else "Employer",
+                    "industry": emp.industry if emp else None,
+                    "location": emp.location if emp else None,
+                },
+            }
+
+        def opp_find_by_id(opportunity_id):
+            return db["opportunities"].get(opportunity_id)
+
+        def opp_find_public(opportunity_id, **kwargs):
+            opp = db["opportunities"].get(opportunity_id)
+            if opp is None or opp.status in ("draft", "archived", "hidden"):
+                return None
+            return _opp_bundle(opp)
+
+        def opp_list_published(**kwargs):
+            return [
+                _opp_bundle(opp)
+                for opp in db["opportunities"].values()
+                if opp.is_open()
+            ]
+
+        def opp_search(q="", opp_type="", location="", skill="", deadline="",
+                       sort="newest", employer="", limit=10, page=1, **kwargs):
+            results = []
+            q_lower = (q or "").strip().lower()
+            loc_lower = (location or "").strip().lower()
+            skill_lower = (skill or "").strip().lower()
+            emp_lower = (employer or "").strip().lower()
+            for opp in db["opportunities"].values():
+                if not opp.is_open():
+                    continue
+                bundle = _opp_bundle(opp)
+                org_name = (bundle["organization"].get("organization_name") or "").lower()
+                if q_lower and (
+                    q_lower not in (opp.title or "").lower()
+                    and q_lower not in (opp.required_skills or "").lower()
+                    and q_lower not in org_name
+                ):
+                    continue
+                if opp_type and opp.type != opp_type:
+                    continue
+                if loc_lower:
+                    if loc_lower == "remote" and opp.remote_status != "remote":
+                        continue
+                    if loc_lower != "remote" and loc_lower not in (opp.location or "").lower():
+                        continue
+                if skill_lower and skill_lower not in (opp.required_skills or "").lower():
+                    continue
+                if emp_lower and emp_lower not in org_name:
+                    continue
+                results.append(bundle)
+            return results[:limit]
+
+        monkeypatch.setattr(Opportunity, "find_by_id", staticmethod(opp_find_by_id))
+        monkeypatch.setattr(Opportunity, "find_public", staticmethod(opp_find_public))
+        monkeypatch.setattr(Opportunity, "list_published", staticmethod(opp_list_published))
+        monkeypatch.setattr(Opportunity, "search", staticmethod(opp_search))
+        monkeypatch.setattr(OpportunitySearchRepository, "list_published", staticmethod(opp_list_published))
+        monkeypatch.setattr(OpportunitySearchRepository, "search", staticmethod(opp_search))
+        monkeypatch.setattr(OpportunitySearchRepository, "find_public", staticmethod(opp_find_public))
 
         def saved_exists(student_profile_id, opportunity_id):
             return any(s.student_profile_id == student_profile_id and
@@ -683,8 +766,13 @@ def make_app(upload_folder=None):
 
 
 @pytest.fixture
-def client(fake_db):
-    return make_app(fake_db["upload_dir"]).test_client()
+def app(fake_db):
+    return make_app(fake_db["upload_dir"])
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
 
 
 def register_data(**overrides):
@@ -703,3 +791,101 @@ def student_client(client):
 
 def sign_in(client, email, password=TEST_PASSWORD):
     return client.post("/login", data={"email": email, "password": password})
+
+
+def register_and_login(client, full_name="Sara Ali", email="sara@example.com",
+                       role="student", password=TEST_PASSWORD,
+                       organization_name="Brightworks"):
+    payload = register_data(
+        full_name=full_name, email=email, role=role, password=password
+    )
+    if role == "employer":
+        payload["organization_name"] = organization_name
+    client.post("/register", data=payload)
+    sign_in(client, email, password)
+    return client
+
+
+def seed_employer_profile(fake_db, user_id, organization_name="Brightworks",
+                          verification_status="approved", **overrides):
+    existing = next(
+        (e for e in fake_db["employer_profiles"].values() if e.user_id == user_id),
+        None,
+    )
+    if existing is not None:
+        existing.organization_name = organization_name
+        existing.verification_status = verification_status
+        for key, value in overrides.items():
+            setattr(existing, key, value)
+        return existing
+
+    eid = max(fake_db["employer_profiles"], default=0) + 1
+    emp = EmployerProfile(
+        employer_profile_id=eid,
+        user_id=user_id,
+        organization_name=organization_name,
+        verification_status=verification_status,
+        **overrides,
+    )
+    fake_db["employer_profiles"][eid] = emp
+    return emp
+
+
+def seed_opportunity(fake_db, employer_profile_id, title="Software Engineering Intern",
+                     required_skills="Python, SQL", status="published",
+                     deadline=None, **overrides):
+    oid = max(fake_db["opportunities"], default=0) + 1
+    opp = Opportunity(
+        opportunity_id=oid,
+        employer_profile_id=employer_profile_id,
+        title=title,
+        description=overrides.pop("description", "Build product features with mentors."),
+        type=overrides.pop("type", "internship"),
+        location=overrides.pop("location", "Cairo, Egypt"),
+        remote_status=overrides.pop("remote_status", "hybrid"),
+        eligibility=overrides.pop("eligibility", "3rd- or 4th-year CS students."),
+        required_skills=required_skills,
+        application_instructions=overrides.pop("application_instructions", "Apply via ICP."),
+        deadline=deadline or (date.today() + timedelta(days=30)),
+        status=status,
+        published_at=overrides.pop("published_at", datetime.now() if status == "published" else None),
+        **overrides,
+    )
+    fake_db["opportunities"][oid] = opp
+    return opp
+
+
+def set_student_profile_fields(fake_db, user_id, **fields):
+    profile = fake_db["profiles"].get(user_id)
+    if profile is None:
+        StudentProfile.create_empty(user_id)
+        profile = fake_db["profiles"][user_id]
+    for key, value in fields.items():
+        setattr(profile, key, value)
+    return profile
+
+
+@pytest.fixture
+def employer_client(app, fake_db):
+    test_client = app.test_client()
+    register_and_login(
+        test_client,
+        full_name="HR Manager",
+        email="hr@brightworks.com",
+        role="employer",
+        organization_name="Brightworks",
+    )
+    emp_user = fake_db["users"]["hr@brightworks.com"]
+    seed_employer_profile(
+        fake_db, emp_user.user_id, organization_name="Brightworks", verification_status="approved"
+    )
+    return test_client
+
+
+@pytest.fixture
+def admin_client(app, fake_db):
+    test_client = app.test_client()
+    admin_id = User.register("Portal Admin", "admin@icp.edu", TEST_PASSWORD, "admin")
+    sign_in(test_client, "admin@icp.edu", TEST_PASSWORD)
+    assert admin_id > 0
+    return test_client
