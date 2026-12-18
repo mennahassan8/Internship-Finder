@@ -1,6 +1,5 @@
 ﻿from datetime import date
 
-from ..db import get_db
 from ..utils.constants import OPP_DESC_MAX, OPP_LOCATION_MAX
 from ..utils.validators import (
     OPPORTUNITY_TYPES, REMOTE_OPTIONS, TITLE_MAX,
@@ -51,11 +50,6 @@ OPPORTUNITY_COLUMNS = (
     "created_at", "updated_at",
 )
 
-SORT_MAP = {
-    "newest": "o.published_at DESC, o.opportunity_id DESC",
-    "oldest": "o.published_at ASC, o.opportunity_id ASC",
-    "deadline": "CASE WHEN o.deadline IS NULL THEN 1 ELSE 0 END, o.deadline ASC",
-}
 
 
 def _text(value):
@@ -176,213 +170,112 @@ class Opportunity:
             legacy={"eligibility": self.eligibility or ""},
         )
         return errors
+    # The methods below are zero-SQL compatibility shims for callers that have
+    # not migrated yet. New code must call OpportunityRepository directly.
+
     @staticmethod
     def create_draft(employer_profile_id, title, description=None, type=None,
                      location=None, remote_status=None, eligibility=None,
                      required_skills=None, application_instructions=None,
                      deadline=None):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "INSERT INTO opportunities (employer_profile_id, title, description, type, "
-                "location, remote_status, eligibility, required_skills, "
-                "application_instructions, deadline, status) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'draft')",
-                (employer_profile_id, title, description, type, location, remote_status,
-                 eligibility, required_skills, application_instructions, deadline),
-            )
-            new_id = cur.lastrowid
-        db.commit()
-        return new_id
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().create_draft(
+            employer_profile_id, title, description=description, type=type,
+            location=location, remote_status=remote_status, eligibility=eligibility,
+            required_skills=required_skills,
+            application_instructions=application_instructions, deadline=deadline,
+        )
 
     @staticmethod
     def find_by_id(opportunity_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM opportunities WHERE opportunity_id = %s", (opportunity_id,))
-            row = cur.fetchone()
-        return Opportunity(**row) if row else None
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().get_by_id(opportunity_id)
 
     @staticmethod
     def list_by_employer(employer_profile_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM opportunities WHERE employer_profile_id = %s "
-                "AND status <> 'archived' ORDER BY updated_at DESC",
-                (employer_profile_id,),
-            )
-            rows = cur.fetchall()
-        return [Opportunity(**r) for r in rows]
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().list_by_employer(employer_profile_id)
 
     @staticmethod
     def list_archived_by_employer(employer_profile_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM opportunities WHERE employer_profile_id = %s "
-                "AND status = 'archived' ORDER BY updated_at DESC",
-                (employer_profile_id,),
-            )
-            rows = cur.fetchall()
-        return [Opportunity(**r) for r in rows]
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().list_archived_by_employer(employer_profile_id)
 
     def update(self, title, description=None, type=None, location=None,
                remote_status=None, eligibility=None, required_skills=None,
                application_instructions=None, deadline=None):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE opportunities SET title = %s, description = %s, type = %s, "
-                "location = %s, remote_status = %s, eligibility = %s, "
-                "required_skills = %s, application_instructions = %s, deadline = %s "
-                "WHERE opportunity_id = %s",
-                (title, description, type, location, remote_status, eligibility,
-                 required_skills, application_instructions, deadline,
-                 self.opportunity_id),
-            )
-        db.commit()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        OpportunityRepository().update(
+            self, title, description, type, location, remote_status, eligibility,
+            required_skills, application_instructions, deadline,
+        )
 
     def publish(self):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE opportunities SET status = 'published', published_at = NOW() "
-                "WHERE opportunity_id = %s",
-                (self.opportunity_id,),
-            )
-        db.commit()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        OpportunityRepository().publish(self)
 
     def set_status(self, status, *, db=None, commit=True):
-        if status not in STATUSES:
-            raise ValueError(f"Unknown opportunity status: {status}")
-        conn = db or get_db()
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE opportunities SET status = %s WHERE opportunity_id = %s",
-                (status, self.opportunity_id),
-            )
-        if commit:
-            conn.commit()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        OpportunityRepository(db).set_status(self, status, commit=commit)
 
     @staticmethod
     def _organization_from_row(row):
-        return {
-            "employer_profile_id": row.get("profile_employer_profile_id"),
-            "user_id": row.get("organization_user_id"),
-            "organization_name": row.get("organization_name"),
-            "description": row.get("organization_description"),
-            "industry": row.get("organization_industry"),
-            "location": row.get("organization_location"),
-            "website": row.get("organization_website"),
-            "organization_size": row.get("organization_size"),
-            "contact_email": row.get("contact_email"),
-            "contact_phone": row.get("contact_phone"),
-        }
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository._organization_from_row(row)
 
     @staticmethod
     def _public_select():
-        return (
-            "SELECT " + ", ".join(f"o.{column}" for column in OPPORTUNITY_COLUMNS) + ", "
-            "ep.employer_profile_id AS profile_employer_profile_id, "
-            "ep.user_id AS organization_user_id, "
-            "ep.organization_name, "
-            "ep.description AS organization_description, "
-            "ep.industry AS organization_industry, "
-            "ep.location AS organization_location, "
-            "ep.website AS organization_website, "
-            "ep.organization_size, ep.contact_email, ep.contact_phone "
-            "FROM opportunities o "
-            "JOIN employer_profiles ep "
-            "ON ep.employer_profile_id = o.employer_profile_id "
-        )
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository._public_select()
 
     @staticmethod
     def list_published():
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                Opportunity._public_select()
-                + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
-                "ORDER BY o.published_at DESC, o.opportunity_id DESC"
-            )
-            rows = cur.fetchall()
-        return [
-            {
-                "opportunity": Opportunity(**{
-                    column: row[column] for column in OPPORTUNITY_COLUMNS
-                }),
-                "organization": Opportunity._organization_from_row(row),
-            }
-            for row in rows
-        ]
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().list_published()
 
     @staticmethod
     def find_public(opportunity_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                Opportunity._public_select()
-                + "WHERE o.opportunity_id = %s AND o.status NOT IN ('draft', 'archived', 'hidden')",
-                (opportunity_id,),
-            )
-            row = cur.fetchone()
-        if not row:
-            return None
-        return {
-            "opportunity": Opportunity(**{
-                column: row[column] for column in OPPORTUNITY_COLUMNS
-            }),
-            "organization": Opportunity._organization_from_row(row),
-        }
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().find_public(opportunity_id)
 
     @staticmethod
     def build_search_query(q="", opp_type="", location="", skill="", deadline="",
                            sort="newest", employer="", limit=10, page=1):
-        sql = Opportunity._public_select() + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
-        params = []
-        if q:
-            if len(q) >= 3:
-                sql += "AND (MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) OR o.title LIKE %s OR ep.organization_name LIKE %s) "
-                params.extend([q, q + "%", q + "%"])
-            else:
-                sql += "AND (o.title LIKE %s OR ep.organization_name LIKE %s) "
-                params.extend([q + "%", q + "%"])
-        if employer:
-            sql += "AND ep.organization_name LIKE %s "
-            params.append(employer + "%")
-        if opp_type:
-            sql += "AND o.type = %s "
-            params.append(opp_type)
-        if location:
-            sql += "AND o.remote_status = 'remote' " if location.lower() == "remote" else "AND o.location LIKE %s "
-            if location.lower() != "remote": params.append(location + "%")
-        if skill:
-            sql += "AND MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) " if len(skill) >= 3 else "AND o.required_skills LIKE %s "
-            params.append(skill if len(skill) >= 3 else "%" + skill + "%")
-        if deadline:
-            sql += "AND o.deadline <= %s "
-            params.append(deadline)
-        if sort == "relevance" and q and len(q) >= 3:
-            sql += "ORDER BY MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) DESC, o.published_at DESC "
-            params.append(q)
-        else:
-            sql += "ORDER BY " + SORT_MAP.get(sort, SORT_MAP["newest"]) + " "
-        try: limit = max(1, min(int(limit), 50))
-        except (TypeError, ValueError): limit = 10
-        try: page = max(1, int(page))
-        except (TypeError, ValueError): page = 1
-        sql += "LIMIT %s OFFSET %s"
-        params.extend([limit, (page - 1) * limit])
-        return sql, params
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository.build_search_query(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page
+        )
 
     @staticmethod
-    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest", employer="", limit=10, page=1):
-        db = get_db()
-        sql, params = Opportunity.build_search_query(q, opp_type, location, skill,
-                                                     deadline, sort, employer, limit, page)
-        with db.cursor() as cur:
-            cur.execute(sql, params)
-            rows = cur.fetchall()
-        return [{"opportunity": Opportunity(**{c: row[c] for c in OPPORTUNITY_COLUMNS}),
-                 "organization": Opportunity._organization_from_row(row)} for row in rows]
+    def search(q="", opp_type="", location="", skill="", deadline="", sort="newest",
+               employer="", limit=10, page=1):
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.opportunity_repository import OpportunityRepository
+
+        return OpportunityRepository().search(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page
+        )

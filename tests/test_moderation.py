@@ -8,6 +8,7 @@ from app.models.moderation_action import ModerationAction
 from app.models.opportunity import Opportunity
 from app.models.report import Report
 from app.models.user import User
+from app.repositories.base_repository import BaseRepository
 from app.services import moderation_service, notification_service
 from conftest import TEST_PASSWORD, make_app, register_data, sign_in
 
@@ -132,15 +133,17 @@ def mod_env(fake_db, monkeypatch):
         lambda self, st, *, db=None, commit=True: setattr(self, "status", st),
     )
 
-    # Refresh _FakeTx so it can also snapshot opps created via mod_env
-    orig_get_db = moderation_service.get_db
+    # Refresh the fake connection so it can also snapshot opps from mod_env.
+    orig_connection = BaseRepository._default_connection
 
     def tx_with_opps():
-        tx = orig_get_db()
+        tx = orig_connection()
         tx._opp_snap.update({o: o.status for o in opps.values()})
         return tx
 
-    monkeypatch.setattr(moderation_service, "get_db", tx_with_opps)
+    monkeypatch.setattr(
+        BaseRepository, "_default_connection", staticmethod(tx_with_opps)
+    )
 
     emp_user, emp_profile = add_employer(20, "hr@brightworks.com", "Brightworks HR", "Brightworks")
     other_emp_user, other_emp_profile = add_employer(21, "hr@other.com", "Other HR", "OtherCo")
@@ -556,7 +559,7 @@ def test_public_sql_queries_exclude_hidden_draft_archived_closed_and_expired(mon
         def cursor(self):
             return _FakeCur()
 
-    monkeypatch.setattr("app.models.opportunity.get_db", lambda: _FakeDb())
+    monkeypatch.setattr("app.db.get_db", lambda: _FakeDb())
 
     search_results = Opportunity.search()
     assert [r["opportunity"].opportunity_id for r in search_results] == [1]

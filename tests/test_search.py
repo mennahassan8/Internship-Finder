@@ -9,7 +9,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 import search_perf_test  # noqa: E402
-from app.models import opportunity as opp_mod  # noqa: E402
+from app import db as app_db  # noqa: E402
 from app.models.opportunity import (DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT,
                                     Opportunity)  # noqa: E402
 from database import seed_perf_data  # noqa: E402
@@ -144,7 +144,7 @@ def test_opportunity_search_executes_sql_and_hydrates_models(monkeypatch):
             return self.cur
 
     conn = FakeConn()
-    monkeypatch.setattr(opp_mod, "get_db", lambda: conn)
+    monkeypatch.setattr(app_db, "get_db", lambda: conn)
 
     results = Opportunity.search(q="python", employer="Vodafone", limit=10)
     assert len(results) == 1

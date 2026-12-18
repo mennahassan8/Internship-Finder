@@ -1,4 +1,4 @@
-from ..db import get_db
+"""Domain object for the moderation audit log (no SQL in this module)."""
 
 ACTION_LABELS = {
     "approve_employer": "Approved employer",
@@ -12,41 +12,46 @@ MAX_NOTE_LENGTH = 255
 
 
 class ModerationAction:
+    """One audit-log entry, used by the admin templates."""
+
+    def __init__(self, action_id=None, admin_id=None, action_type=None,
+                 target_user_id=None, opportunity_id=None, report_id=None,
+                 action_note=None, created_at=None, admin_name=None,
+                 target_name=None, target_email=None, opportunity_title=None):
+        self.action_id = action_id
+        self.admin_id = admin_id
+        self.action_type = action_type
+        self.target_user_id = target_user_id
+        self.opportunity_id = opportunity_id
+        self.report_id = report_id
+        self.action_note = action_note
+        self.created_at = created_at
+        self.admin_name = admin_name
+        self.target_name = target_name
+        self.target_email = target_email
+        self.opportunity_title = opportunity_title
+
+    def action_label(self):
+        return ACTION_LABELS.get(self.action_type, self.action_type or "")
+
+    # The methods below are zero-SQL compatibility shims for callers that have
+    # not migrated yet. New code must call ModerationActionRepository directly.
+
     @staticmethod
     def record(admin_id, action_type, target_user_id=None, opportunity_id=None,
                report_id=None, action_note=None, *, db=None, commit=True):
-        if action_type not in ACTION_LABELS:
-            raise ValueError(action_type)
-        note = (action_note or "").strip()[:MAX_NOTE_LENGTH] or None
-        conn = db or get_db()
-        with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO moderation_actions (admin_id, report_id, opportunity_id, "
-                "target_user_id, action_type, action_note) VALUES (%s, %s, %s, %s, %s, %s)",
-                (admin_id, report_id, opportunity_id, target_user_id, action_type, note),
-            )
-            action_id = cur.lastrowid
-        if commit:
-            conn.commit()
-        return action_id
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.moderation_action_repository import ModerationActionRepository
+
+        return ModerationActionRepository(db).record(
+            admin_id, action_type, target_user_id=target_user_id,
+            opportunity_id=opportunity_id, report_id=report_id,
+            action_note=action_note, commit=commit,
+        )
 
     @staticmethod
     def list_recent(action_types, limit=10):
-        db = get_db()
-        placeholders = ", ".join(["%s"] * len(action_types))
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT ma.action_id, ma.action_type, ma.action_note, ma.created_at, "
-                "ma.report_id, ma.opportunity_id, ma.target_user_id, "
-                "admin.full_name AS admin_name, target.full_name AS target_name, "
-                "target.email AS target_email, "
-                "opp.title AS opportunity_title "
-                "FROM moderation_actions ma "
-                "JOIN users admin ON admin.user_id = ma.admin_id "
-                "LEFT JOIN users target ON target.user_id = ma.target_user_id "
-                "LEFT JOIN opportunities opp ON opp.opportunity_id = ma.opportunity_id "
-                f"WHERE ma.action_type IN ({placeholders}) "
-                "ORDER BY ma.created_at DESC, ma.action_id DESC LIMIT %s",
-                (*action_types, limit),
-            )
-            return cur.fetchall()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.moderation_action_repository import ModerationActionRepository
+
+        return ModerationActionRepository().list_recent(action_types, limit)

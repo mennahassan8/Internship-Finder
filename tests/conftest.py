@@ -1,3 +1,4 @@
+import inspect
 import os
 import sys
 import tempfile
@@ -21,11 +22,98 @@ from app.models.report import Report
 from app.models.saved_opportunity import SavedOpportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
+from app.repositories.base_repository import BaseRepository
+from app.repositories.employer_profile_repository import EmployerProfileRepository
+from app.repositories.moderation_action_repository import ModerationActionRepository
+from app.repositories.opportunity_repository import OpportunityRepository
+from app.repositories.report_repository import ReportRepository
 from app.services import moderation_service
 
 # Registration now requires a strong password; tests use one valid value so
 # fixtures can focus on the behaviour under test.
 TEST_PASSWORD = "StrongPass123!"
+
+
+# Legacy tests patch model static methods. Controllers now call repositories,
+# so mirror each of those patches onto the matching repository method too.
+_MODEL_TO_REPO = {
+    (EmployerProfile, "find_by_user_id"): (EmployerProfileRepository, "get_by_user_id"),
+    (EmployerProfile, "find_by_id"): (EmployerProfileRepository, "get_by_id"),
+    (EmployerProfile, "create"): (EmployerProfileRepository, "create"),
+    (EmployerProfile, "update"): (EmployerProfileRepository, "update_by_user_id"),
+    (Opportunity, "create_draft"): (OpportunityRepository, "create_draft"),
+    (Opportunity, "find_by_id"): (OpportunityRepository, "get_by_id"),
+    (Opportunity, "list_by_employer"): (OpportunityRepository, "list_by_employer"),
+    (Opportunity, "list_archived_by_employer"): (
+        OpportunityRepository, "list_archived_by_employer"
+    ),
+    (Opportunity, "update"): (OpportunityRepository, "update"),
+    (Opportunity, "publish"): (OpportunityRepository, "publish"),
+    (Opportunity, "set_status"): (OpportunityRepository, "set_status"),
+    (Opportunity, "list_published"): (OpportunityRepository, "list_published"),
+    (Opportunity, "find_public"): (OpportunityRepository, "find_public"),
+    (Opportunity, "build_search_query"): (
+        OpportunityRepository, "build_search_query"
+    ),
+    (Opportunity, "search"): (OpportunityRepository, "search"),
+    (Report, "create"): (ReportRepository, "create"),
+    (Report, "find_by_id"): (ReportRepository, "get_by_id"),
+    (Report, "has_open_report"): (ReportRepository, "has_open_report"),
+    (Report, "list_open"): (ReportRepository, "list_open"),
+    (Report, "find_detail"): (ReportRepository, "find_detail"),
+    (Report, "resolve"): (ReportRepository, "resolve"),
+    (Report, "resolve_open_for_opportunity"): (
+        ReportRepository, "resolve_open_for_opportunity"
+    ),
+    (ModerationAction, "record"): (ModerationActionRepository, "record"),
+    (ModerationAction, "list_recent"): (ModerationActionRepository, "list_recent"),
+}
+
+
+def _repo_fake(original, value):
+    """Adapt a model fake so it can also be called through a repository."""
+    if isinstance(original, staticmethod):
+        return value if isinstance(value, staticmethod) else staticmethod(value)
+    fn = value.__func__ if isinstance(value, staticmethod) else value
+
+    def adapted(repo_self, *args, **kwargs):
+        # repo_self is the repository; the first argument is the domain object.
+        return fn(args[0], *args[1:], **kwargs) if args else fn(repo_self, **kwargs)
+
+    return adapted
+
+
+_NOTSET = object()
+
+
+class _MirroringMonkeypatch:
+    """pytest monkeypatch wrapper that mirrors legacy model fakes to repos."""
+
+    def __init__(self, native):
+        self._native = native
+
+    def setattr(self, target, name, value=_NOTSET, raising=True):
+        if isinstance(target, str) and value is _NOTSET:
+            # Native form: setattr("module.attr", replacement).
+            self._native.setattr(target, name, raising=raising)
+            return
+        original = inspect.getattr_static(target, name, None)
+        self._native.setattr(target, name, value, raising=raising)
+        repo_target = _MODEL_TO_REPO.get((target, name))
+        if repo_target is not None and raising:
+            self._native.setattr(
+                repo_target[0], repo_target[1],
+                _repo_fake(original, value), raising=False,
+            )
+
+    def __getattr__(self, name):
+        return getattr(self._native, name)
+
+
+@pytest.fixture
+def monkeypatch():
+    with pytest.MonkeyPatch.context() as native:
+        yield _MirroringMonkeypatch(native)
 
 
 @pytest.fixture
@@ -655,7 +743,11 @@ def fake_db(monkeypatch):
                             staticmethod(report_resolve_open_for_opp))
         monkeypatch.setattr(ModerationAction, "record", staticmethod(mod_record))
         monkeypatch.setattr(ModerationAction, "list_recent", staticmethod(mod_list_recent))
-        monkeypatch.setattr(moderation_service, "get_db", lambda: _FakeTx())
+        # The service no longer calls get_db(); give its repositories a fake
+        # connection provider instead so commit/rollback can still be asserted.
+        monkeypatch.setattr(
+            BaseRepository, "_default_connection", staticmethod(lambda: _FakeTx())
+        )
 
         yield db_state
 

@@ -84,7 +84,7 @@ class BaseRepository:
         connection = self.db
         cursor = connection.cursor()
         try:
-            cursor.execute(sql, tuple(params))
+            cursor.execute(sql, params)
             result = ExecuteResult(
                 lastrowid=getattr(cursor, "lastrowid", None),
                 rowcount=getattr(cursor, "rowcount", -1),
@@ -103,7 +103,7 @@ class BaseRepository:
         connection = self.db
         cursor = connection.cursor()
         try:
-            cursor.execute(sql, tuple(params))
+            cursor.execute(sql, params)
             row = cursor.fetchone()
             return dict(row) if row is not None else None
         except Exception:
@@ -117,13 +117,21 @@ class BaseRepository:
         connection = self.db
         cursor = connection.cursor()
         try:
-            cursor.execute(sql, tuple(params))
+            cursor.execute(sql, params)
             return [dict(row) for row in cursor.fetchall()]
         except Exception:
             self._rollback(connection)
             raise
         finally:
             self._close(cursor)
+
+    def commit(self) -> None:
+        """Commit the current connection (used by services that own the transaction)."""
+        self.db.commit()
+
+    def rollback(self) -> None:
+        """Roll back the current connection (used by services on failure)."""
+        self.db.rollback()
 
     @staticmethod
     def _build(model_cls: type[T], row: Mapping[str, Any] | None) -> T | None:

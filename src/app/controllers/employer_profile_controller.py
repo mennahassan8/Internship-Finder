@@ -1,6 +1,7 @@
 ﻿from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from ..models.employer_profile import SIZE_OPTIONS, EmployerProfile
+from ..repositories.employer_profile_repository import EmployerProfileRepository
 from ..services.auth_service import role_required
 from ..utils.constants import (
     COUNTRIES, INDUSTRY_OTHER, INDUSTRY_OPTIONS, ORGANIZATION_TYPES,
@@ -79,7 +80,7 @@ def _profile_kwargs(cleaned):
 @employer_profile_bp.route("/profile", methods=["GET"])
 @role_required("employer")
 def show_profile():
-    profile = EmployerProfile.find_by_user_id(session["user_id"])
+    profile = EmployerProfileRepository().get_by_user_id(session["user_id"])
     return render_template(
         "employer/profile.html",
         form=_profile_form(profile),
@@ -93,7 +94,7 @@ def show_profile():
 @role_required("employer")
 def save_profile():
     # Whitelist: only known fields are read; anything else is ignored.
-    profile = EmployerProfile.find_by_user_id(session["user_id"])
+    profile = EmployerProfileRepository().get_by_user_id(session["user_id"])
     raw = {field: request.form.get(field, "") for field in PROFILE_FIELDS}
     cleaned, errors = EmployerProfile.clean(raw, legacy=_legacy(profile))
 
@@ -112,15 +113,16 @@ def save_profile():
             **_template_options(profile),
         ), 400
 
+    repo = EmployerProfileRepository()
     if profile is None:
-        EmployerProfile.create(
+        repo.create(
             session["user_id"],
             cleaned["organization_name"],
             **_profile_kwargs(cleaned),
         )
         flash("Organization profile saved. It is pending approval.", "success")
     else:
-        EmployerProfile.update(
+        repo.update_by_user_id(
             session["user_id"],
             cleaned["organization_name"],
             **_profile_kwargs(cleaned),

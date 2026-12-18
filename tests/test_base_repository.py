@@ -40,10 +40,11 @@ class FakeCursor:
 class FakeConnection:
     """Minimal connection: one cursor per call, commits/rollbacks counted."""
 
-    def __init__(self, *, rows=None, one=None, cursor_error=None,
+    def __init__(self, *, rows=None, one=None, rowcount=1, cursor_error=None,
                  rollback_error=None, commit_error=None):
         self.rows = rows or []
         self.one = one
+        self.rowcount = rowcount
         self.cursor_error = cursor_error
         self.rollback_error = rollback_error
         self.commit_error = commit_error
@@ -53,7 +54,8 @@ class FakeConnection:
 
     def cursor(self):
         cursor = FakeCursor(
-            rows=self.rows, one=self.one, error=self.cursor_error,
+            rows=self.rows, one=self.one, rowcount=self.rowcount,
+            error=self.cursor_error,
         )
         self.cursors.append(cursor)
         return cursor
