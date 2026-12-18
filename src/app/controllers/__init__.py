@@ -11,6 +11,7 @@ def register_blueprints(app):
     # Student
     from .student.application_controller import application_bp
     from .student.cv_controller import cv_bp
+    from .student.recommendation_controller import recommendation_bp
     from .student.saved_opportunity_controller import saved_opportunity_bp
     from .student.student_profile_controller import student_bp
 
@@ -37,6 +38,7 @@ def register_blueprints(app):
         cv_bp,
         application_bp,
         saved_opportunity_bp,
+        recommendation_bp,
         search_bp,
         report_bp,
         employer_profile_bp,
