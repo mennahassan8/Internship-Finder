@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, redirect, render_template, session, url_for
 
-from ..services.auth_service import login_required
+from ...services.auth_service import login_required
 
 main_bp = Blueprint("main", __name__)
 

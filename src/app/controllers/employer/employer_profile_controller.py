@@ -1,8 +1,8 @@
 ﻿from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from ..models.employer_profile import SIZE_OPTIONS, EmployerProfile
-from ..services.auth_service import role_required
-from ..utils.constants import (
+from ...models.employer_profile import SIZE_OPTIONS, EmployerProfile
+from ...services.auth_service import role_required
+from ...utils.constants import (
     COUNTRIES, INDUSTRY_OTHER, INDUSTRY_OPTIONS, ORGANIZATION_TYPES,
 )
 

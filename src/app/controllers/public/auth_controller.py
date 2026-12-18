@@ -1,10 +1,10 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from ..models.employer_profile import EmployerProfile
-from ..models.student_profile import StudentProfile
-from ..models.user import User
-from ..services.auth_service import is_safe_next
-from ..utils.constants import EMAIL_MAX, LOGIN_PASSWORD_MAX
+from ...models.employer_profile import EmployerProfile
+from ...models.student_profile import StudentProfile
+from ...models.user import User
+from ...services.auth_service import is_safe_next
+from ...utils.constants import EMAIL_MAX, LOGIN_PASSWORD_MAX
 
 auth_bp = Blueprint("auth", __name__)
 

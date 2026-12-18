@@ -1,8 +1,8 @@
 from flask import Blueprint, abort, render_template, request, session
 
-from ..models.opportunity import Opportunity
-from ..models.saved_opportunity import SavedOpportunity
-from ..models.student_profile import StudentProfile
+from ...models.opportunity import Opportunity
+from ...models.saved_opportunity import SavedOpportunity
+from ...models.student_profile import StudentProfile
 
 search_bp = Blueprint("search", __name__)
 

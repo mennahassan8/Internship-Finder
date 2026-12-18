@@ -1,11 +1,11 @@
 ﻿from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.employer_profile import EmployerProfile
-from ..models.opportunity import (REMOTE_LABELS, REMOTE_OPTIONS, TYPE_LABELS,
+from ...models.employer_profile import EmployerProfile
+from ...models.opportunity import (REMOTE_LABELS, REMOTE_OPTIONS, TYPE_LABELS,
                                   TYPES, Opportunity)
-from ..services.auth_service import role_required
-from ..utils.constants import ELIGIBILITY_OPTIONS, SKILLS_BY_CATEGORY
+from ...services.auth_service import role_required
+from ...utils.constants import ELIGIBILITY_OPTIONS, SKILLS_BY_CATEGORY
 
 opportunity_bp = Blueprint("opportunity", __name__, url_prefix="/employer/listings")
 

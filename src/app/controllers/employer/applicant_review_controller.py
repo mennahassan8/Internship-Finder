@@ -1,12 +1,12 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ..models.application import ALLOWED_TRANSITIONS, STATUSES, Application
-from ..models.application_status_history import STATUS_LABELS
-from ..models.employer_profile import EmployerProfile
-from ..models.opportunity import Opportunity
-from ..services.auth_service import role_required
-from ..services.notification_service import notify
+from ...models.application import ALLOWED_TRANSITIONS, STATUSES, Application
+from ...models.application_status_history import STATUS_LABELS
+from ...models.employer_profile import EmployerProfile
+from ...models.opportunity import Opportunity
+from ...services.auth_service import role_required
+from ...services.notification_service import notify
 
 applicant_review_bp = Blueprint("applicant_review", __name__)
 

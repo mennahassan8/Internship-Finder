@@ -1,12 +1,12 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ..models.application import Application
-from ..models.opportunity import Opportunity
-from ..models.saved_opportunity import (DuplicateSavedOpportunityError,
+from ...models.application import Application
+from ...models.opportunity import Opportunity
+from ...models.saved_opportunity import (DuplicateSavedOpportunityError,
                                         SavedOpportunity)
-from ..models.student_profile import StudentProfile
-from ..services.auth_service import is_safe_next, role_required
+from ...models.student_profile import StudentProfile
+from ...services.auth_service import is_safe_next, role_required
 
 saved_opportunity_bp = Blueprint(
     "saved_opportunity", __name__, url_prefix="/student/saved"

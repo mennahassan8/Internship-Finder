@@ -2,11 +2,11 @@ from datetime import datetime
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from ..models.application import Application
-from ..models.cv import CV
-from ..models.student_profile import StudentProfile
-from ..models.user import User
-from ..services.auth_service import role_required
+from ...models.application import Application
+from ...models.cv import CV
+from ...models.student_profile import StudentProfile
+from ...models.user import User
+from ...services.auth_service import role_required
 
 student_bp = Blueprint("student", __name__, url_prefix="/student")
 

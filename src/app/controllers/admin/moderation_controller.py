@@ -1,17 +1,17 @@
 from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.moderation_action import ACTION_LABELS, ModerationAction
-from ..models.report import Report
-from ..services.auth_service import role_required
-from ..services.moderation_service import (
+from ...models.moderation_action import ACTION_LABELS, ModerationAction
+from ...models.report import Report
+from ...services.auth_service import role_required
+from ...services.moderation_service import (
     ReportAlreadyResolvedError,
     ReportNotFoundError,
     dismiss_report as service_dismiss_report,
     hide_reported_listing as service_hide_listing,
 )
-from ..utils.constants import ADMIN_NOTE_MAX
-from ..utils.validators import validate_admin_note
+from ...utils.constants import ADMIN_NOTE_MAX
+from ...utils.validators import validate_admin_note
 
 moderation_bp = Blueprint("moderation", __name__, url_prefix="/admin/reports")
 

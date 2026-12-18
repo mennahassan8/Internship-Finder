@@ -1,11 +1,11 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ..models.application import Application
-from ..models.employer_profile import EmployerProfile
-from ..models.interview import MODE_LABELS, MODES, Interview
-from ..services.auth_service import role_required
-from ..services.notification_service import notify
+from ...models.application import Application
+from ...models.employer_profile import EmployerProfile
+from ...models.interview import MODE_LABELS, MODES, Interview
+from ...services.auth_service import role_required
+from ...services.notification_service import notify
 
 interview_bp = Blueprint("interview", __name__)
 
