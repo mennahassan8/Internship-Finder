@@ -7,13 +7,7 @@ from typing import Any
 from ..models.application import STATUSES as APPLICATION_STATUSES
 from ..models.opportunity import OPPORTUNITY_COLUMNS, STATUSES, Opportunity
 from .base_repository import BaseRepository
-
-# Sort fragments are SQL, so they live here rather than in the model.
-SORT_MAP = {
-    "newest": "o.published_at DESC, o.opportunity_id DESC",
-    "oldest": "o.published_at ASC, o.opportunity_id ASC",
-    "deadline": "CASE WHEN o.deadline IS NULL THEN 1 ELSE 0 END, o.deadline ASC",
-}
+from .opportunity_search_repository import SORT_MAP, OpportunitySearchRepository
 
 
 class OpportunityRepository(BaseRepository):
@@ -22,44 +16,15 @@ class OpportunityRepository(BaseRepository):
     @staticmethod
     def _public_select() -> str:
         """Base SELECT for views that show a listing with its organization."""
-        return (
-            "SELECT " + ", ".join(f"o.{column}" for column in OPPORTUNITY_COLUMNS) + ", "
-            "ep.employer_profile_id AS profile_employer_profile_id, "
-            "ep.user_id AS organization_user_id, "
-            "ep.organization_name, "
-            "ep.description AS organization_description, "
-            "ep.industry AS organization_industry, "
-            "ep.location AS organization_location, "
-            "ep.website AS organization_website, "
-            "ep.organization_size, ep.contact_email, ep.contact_phone "
-            "FROM opportunities o "
-            "JOIN employer_profiles ep "
-            "ON ep.employer_profile_id = o.employer_profile_id "
-        )
+        return OpportunitySearchRepository._public_select()
 
     @staticmethod
     def _organization_from_row(row: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "employer_profile_id": row.get("profile_employer_profile_id"),
-            "user_id": row.get("organization_user_id"),
-            "organization_name": row.get("organization_name"),
-            "description": row.get("organization_description"),
-            "industry": row.get("organization_industry"),
-            "location": row.get("organization_location"),
-            "website": row.get("organization_website"),
-            "organization_size": row.get("organization_size"),
-            "contact_email": row.get("contact_email"),
-            "contact_phone": row.get("contact_phone"),
-        }
+        return OpportunitySearchRepository._organization_from_row(row)
 
     @staticmethod
     def _bundle(row: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "opportunity": Opportunity(**{
-                column: row[column] for column in OPPORTUNITY_COLUMNS
-            }),
-            "organization": OpportunityRepository._organization_from_row(row),
-        }
+        return OpportunitySearchRepository._row_to_bundle(row)
 
     def get_by_id(self, opportunity_id: int) -> Opportunity | None:
         row = self._fetch_one(
@@ -177,54 +142,9 @@ class OpportunityRepository(BaseRepository):
         limit: int = 10, page: int = 1,
     ) -> tuple[str, list[Any]]:
         """Build the public search SQL; all user values stay in ``params``."""
-        sql = (
-            OpportunityRepository._public_select()
-            + "WHERE o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= CURDATE()) "
+        return OpportunitySearchRepository.build_search_query(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page
         )
-        params: list[Any] = []
-        if q:
-            if len(q) >= 3:
-                sql += ("AND (MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) "
-                        "OR o.title LIKE %s OR ep.organization_name LIKE %s) ")
-                params.extend([q, q + "%", q + "%"])
-            else:
-                sql += "AND (o.title LIKE %s OR ep.organization_name LIKE %s) "
-                params.extend([q + "%", q + "%"])
-        if employer:
-            sql += "AND ep.organization_name LIKE %s "
-            params.append(employer + "%")
-        if opp_type:
-            sql += "AND o.type = %s "
-            params.append(opp_type)
-        if location:
-            sql += ("AND o.remote_status = 'remote' " if location.lower() == "remote"
-                    else "AND o.location LIKE %s ")
-            if location.lower() != "remote":
-                params.append(location + "%")
-        if skill:
-            sql += ("AND MATCH(o.title, o.required_skills) AGAINST (%s IN NATURAL LANGUAGE MODE) "
-                    if len(skill) >= 3 else "AND o.required_skills LIKE %s ")
-            params.append(skill if len(skill) >= 3 else "%" + skill + "%")
-        if deadline:
-            sql += "AND o.deadline <= %s "
-            params.append(deadline)
-        if sort == "relevance" and q and len(q) >= 3:
-            sql += ("ORDER BY MATCH(o.title, o.required_skills) "
-                    "AGAINST (%s IN NATURAL LANGUAGE MODE) DESC, o.published_at DESC ")
-            params.append(q)
-        else:
-            sql += "ORDER BY " + SORT_MAP.get(sort, SORT_MAP["newest"]) + " "
-        try:
-            limit = max(1, min(int(limit), 50))
-        except (TypeError, ValueError):
-            limit = 10
-        try:
-            page = max(1, int(page))
-        except (TypeError, ValueError):
-            page = 1
-        sql += "LIMIT %s OFFSET %s"
-        params.extend([limit, (page - 1) * limit])
-        return sql, params
 
     def search(
         self, q: str = "", opp_type: str = "", location: str = "", skill: str = "",

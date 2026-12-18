@@ -1,10 +1,10 @@
-﻿from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from ..models.employer_profile import SIZE_OPTIONS, EmployerProfile
-from ..repositories.employer_profile_repository import EmployerProfileRepository
-from ..services.auth_service import role_required
-from ..services.employer_dashboard_service import get_employer_dashboard_stats
-from ..utils.constants import (
+from ...models.employer_profile import SIZE_OPTIONS, EmployerProfile
+from ...repositories.employer_profile_repository import EmployerProfileRepository
+from ...services.auth_service import role_required
+from ...services.employer_dashboard_service import get_employer_dashboard_stats
+from ...utils.constants import (
     COUNTRIES, INDUSTRY_OTHER, INDUSTRY_OPTIONS, ORGANIZATION_TYPES,
 )
 

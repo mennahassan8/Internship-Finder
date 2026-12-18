@@ -1,13 +1,13 @@
 from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.report import REASON_LABELS, REASONS
-from ..repositories.employer_profile_repository import EmployerProfileRepository
-from ..repositories.opportunity_repository import OpportunityRepository
-from ..repositories.report_repository import ReportRepository
-from ..services.auth_service import login_required
-from ..utils.constants import REPORT_DESC_MAX, REPORT_DESC_MIN
-from ..utils.validators import validate_report
+from ...models.report import REASON_LABELS, REASONS
+from ...repositories.employer_profile_repository import EmployerProfileRepository
+from ...repositories.opportunity_repository import OpportunityRepository
+from ...repositories.report_repository import ReportRepository
+from ...services.auth_service import login_required
+from ...utils.constants import REPORT_DESC_MAX, REPORT_DESC_MIN
+from ...utils.validators import validate_report
 
 report_bp = Blueprint("report", __name__)
 

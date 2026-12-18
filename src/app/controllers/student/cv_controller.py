@@ -3,9 +3,9 @@ import os
 from flask import (Blueprint, abort, current_app, flash, redirect,
                    render_template, request, send_file, session, url_for)
 
-from ..models.cv import CV
-from ..models.student_profile import StudentProfile
-from ..services.auth_service import is_safe_next, login_required, role_required
+from ...models.cv import CV
+from ...models.student_profile import StudentProfile
+from ...services.auth_service import is_safe_next, login_required, role_required
 
 cv_bp = Blueprint("cv", __name__, url_prefix="/student/cv")
 

@@ -1,5 +1,6 @@
 ﻿from datetime import date
 
+from ..db import get_db
 from ..utils.constants import OPP_DESC_MAX, OPP_LOCATION_MAX
 from ..utils.validators import (
     OPPORTUNITY_TYPES, REMOTE_OPTIONS, TITLE_MAX,
@@ -235,47 +236,44 @@ class Opportunity:
     @staticmethod
     def _organization_from_row(row):
         # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository._organization_from_row(row)
+        return OpportunitySearchRepository._organization_from_row(row)
 
     @staticmethod
     def _public_select():
         # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository._public_select()
+        return OpportunitySearchRepository._public_select()
 
     @staticmethod
     def list_published():
-        # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository().list_published()
+        return OpportunitySearchRepository.list_published(db=get_db())
 
     @staticmethod
     def find_public(opportunity_id):
-        # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository().find_public(opportunity_id)
+        return OpportunitySearchRepository.find_public(opportunity_id, db=get_db())
 
     @staticmethod
     def build_search_query(q="", opp_type="", location="", skill="", deadline="",
-                           sort="newest", employer="", limit=10, page=1):
-        # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+                           sort="newest", employer="", limit=DEFAULT_SEARCH_LIMIT, page=1):
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository.build_search_query(
+        return OpportunitySearchRepository.build_search_query(
             q, opp_type, location, skill, deadline, sort, employer, limit, page
         )
 
     @staticmethod
     def search(q="", opp_type="", location="", skill="", deadline="", sort="newest",
-               employer="", limit=10, page=1):
-        # TODO(bonus): remove once callers use the repository
-        from ..repositories.opportunity_repository import OpportunityRepository
+               employer="", limit=DEFAULT_SEARCH_LIMIT, page=1):
+        from ..repositories.opportunity_search_repository import OpportunitySearchRepository
 
-        return OpportunityRepository().search(
-            q, opp_type, location, skill, deadline, sort, employer, limit, page
+        return OpportunitySearchRepository.search(
+            q, opp_type, location, skill, deadline, sort, employer, limit, page,
+            db=get_db(),
         )

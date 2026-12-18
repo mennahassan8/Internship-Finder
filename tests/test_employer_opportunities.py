@@ -741,6 +741,7 @@ def test_close_published_listing_keeps_viewable_and_blocks_new_applications(
     from app.models.application import Application
     from app.models.cv import CV
     from app.models.student_profile import StudentProfile
+    from app.repositories.opportunity_search_repository import OpportunitySearchRepository
 
     profile = _seed_profile(employer_profiles, employer.user_id)
     listing = _seed_listing(opportunities, profile.employer_profile_id,
@@ -756,12 +757,13 @@ def test_close_published_listing_keeps_viewable_and_blocks_new_applications(
             },
         }
 
-    monkeypatch.setattr(
-        Opportunity, "find_public",
-        staticmethod(lambda oid: _bundle(opportunities[oid])
-                     if oid in opportunities and opportunities[oid].status not in ("draft", "archived", "hidden")
-                     else None),
+    find_public_fn = staticmethod(
+        lambda oid: _bundle(opportunities[oid])
+        if oid in opportunities and opportunities[oid].status not in ("draft", "archived", "hidden")
+        else None
     )
+    monkeypatch.setattr(Opportunity, "find_public", find_public_fn)
+    monkeypatch.setattr(OpportunitySearchRepository, "find_public", find_public_fn)
 
     # Seed an existing application before closing
     stu_id = User.register("Maya Chen", "maya@example.com", "StrongPass123!", "student")
@@ -804,6 +806,7 @@ def test_expired_deadline_listing_is_treated_as_closed(
     from app.models.application import Application
     from app.models.cv import CV
     from app.models.student_profile import StudentProfile
+    from app.repositories.opportunity_search_repository import OpportunitySearchRepository
 
     profile = _seed_profile(employer_profiles, employer.user_id)
     expired = _seed_listing(
@@ -813,17 +816,16 @@ def test_expired_deadline_listing_is_treated_as_closed(
     )
     assert not expired.is_open()
 
-    monkeypatch.setattr(
-        Opportunity, "find_public",
-        staticmethod(lambda oid: {
-            "opportunity": opportunities[oid],
-            "organization": {
-                "employer_profile_id": profile.employer_profile_id,
-                "user_id": employer.user_id,
-                "organization_name": profile.organization_name,
-            },
-        } if oid in opportunities else None),
-    )
+    find_public_expired = staticmethod(lambda oid: {
+        "opportunity": opportunities[oid],
+        "organization": {
+            "employer_profile_id": profile.employer_profile_id,
+            "user_id": employer.user_id,
+            "organization_name": profile.organization_name,
+        },
+    } if oid in opportunities else None)
+    monkeypatch.setattr(Opportunity, "find_public", find_public_expired)
+    monkeypatch.setattr(OpportunitySearchRepository, "find_public", find_public_expired)
     detail = employer_client.get(f"/opportunities/{expired.opportunity_id}").data
     assert b"Applications closed" in detail
     assert b"Apply now" not in detail

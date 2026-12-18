@@ -151,7 +151,7 @@ def dashboard_env(client, fake_db, monkeypatch):
     calls = {"per_listing": [], "by_status": []}
 
     monkeypatch.setattr(
-        "app.controllers.employer_profile_controller.EmployerProfileRepository.get_by_user_id",
+        "app.controllers.employer.employer_profile_controller.EmployerProfileRepository.get_by_user_id",
         lambda self, uid: profiles.get(uid),
     )
     monkeypatch.setattr(
@@ -201,7 +201,7 @@ def test_employer_with_no_listings_sees_empty_state(client, fake_db, monkeypatch
     _add_user(fake_db, 70, "empty@example.com", "employer")
     profile = EmployerProfile(9, 70, "Empty Co", verification_status="approved")
     monkeypatch.setattr(
-        "app.controllers.employer_profile_controller.EmployerProfileRepository.get_by_user_id",
+        "app.controllers.employer.employer_profile_controller.EmployerProfileRepository.get_by_user_id",
         lambda self, uid: profile,
     )
     monkeypatch.setattr(

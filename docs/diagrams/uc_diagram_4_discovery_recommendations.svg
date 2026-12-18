@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 650" width="980" height="650" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#334155" stroke-width="1.6"/>
+    </marker>
+    <marker id="generalization" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M 1 1 L 13 7 L 1 13 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="650" fill="#ffffff"/>
+
+  <!-- System Boundary -->
+  <rect x="190" y="30" width="600" height="550" fill="#eef2f8" stroke="#1e3a5f" stroke-width="2.5"/>
+  <text x="490" y="58" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">Internship &amp; Career Portal</text>
+
+  <!-- Guest Actor (Left) -->
+  <g stroke="#1e293b" stroke-width="2" fill="none">
+    <circle cx="80" cy="185" r="16"/>
+    <line x1="80" y1="201" x2="80" y2="245"/>
+    <line x1="55" y1="218" x2="105" y2="218"/>
+    <line x1="80" y1="245" x2="60" y2="280"/>
+    <line x1="80" y1="245" x2="100" y2="280"/>
+  </g>
+  <text x="80" y="302" text-anchor="middle" font-size="15" font-weight="bold" fill="#0f172a">Guest</text>
+
+  <!-- Student Actor (Right) -->
+  <g stroke="#1e293b" stroke-width="2" fill="none">
+    <circle cx="900" cy="370" r="16"/>
+    <line x1="900" y1="386" x2="900" y2="430"/>
+    <line x1="875" y1="403" x2="925" y2="403"/>
+    <line x1="900" y1="430" x2="880" y2="465"/>
+    <line x1="900" y1="430" x2="920" y2="465"/>
+  </g>
+  <text x="900" y="487" text-anchor="middle" font-size="15" font-weight="bold" fill="#0f172a">Student</text>
+
+  <!-- Generalization: Student inherits Guest -->
+  <polyline points="900,498 900,605 80,605 80,316" fill="none" stroke="#1e293b" stroke-width="1.8" marker-end="url(#generalization)"/>
+  <text x="490" y="623" text-anchor="middle" font-size="12" font-style="italic" fill="#334155">Student inherits every Guest use case (generalization)</text>
+
+  <!-- Guest Use Cases (Blue) -->
+  <g>
+    <ellipse cx="345" cy="115" rx="110" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="345" y="120" text-anchor="middle" font-size="13" fill="#0f172a">Search Opportunities</text>
+
+    <ellipse cx="645" cy="115" rx="110" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="645" y="120" text-anchor="middle" font-size="13" fill="#0f172a">Filter and Sort Results</text>
+
+    <ellipse cx="345" cy="205" rx="115" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="345" y="210" text-anchor="middle" font-size="13" fill="#0f172a">View Opportunity Details</text>
+  </g>
+
+  <!-- Student Use Cases (Blue) -->
+  <g>
+    <ellipse cx="645" cy="295" rx="110" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="645" y="300" text-anchor="middle" font-size="13" fill="#0f172a">Save Opportunity</text>
+
+    <ellipse cx="645" cy="375" rx="115" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="645" y="372" text-anchor="middle" font-size="13" fill="#0f172a">Manage Saved</text>
+    <text x="645" y="388" text-anchor="middle" font-size="13" fill="#0f172a">Opportunities</text>
+
+    <ellipse cx="645" cy="465" rx="120" ry="30" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="645" y="462" text-anchor="middle" font-size="13" fill="#0f172a">View Recommended</text>
+    <text x="645" y="478" text-anchor="middle" font-size="13" fill="#0f172a">Opportunities</text>
+
+    <ellipse cx="345" cy="535" rx="120" ry="28" fill="#d9e6f7" stroke="#2c4f7c" stroke-width="1.8"/>
+    <text x="345" y="532" text-anchor="middle" font-size="13" fill="#0f172a">Select Recommendation</text>
+    <text x="345" y="548" text-anchor="middle" font-size="13" fill="#0f172a">Strategy</text>
+  </g>
+
+  <!-- System Use Cases (Yellow) -->
+  <g>
+    <ellipse cx="345" cy="295" rx="118" ry="28" fill="#fde9a8" stroke="#7a5a00" stroke-width="1.8"/>
+    <text x="345" y="292" text-anchor="middle" font-size="13" fill="#0f172a">Validate Listing</text>
+    <text x="345" y="308" text-anchor="middle" font-size="13" fill="#0f172a">Availability</text>
+
+    <ellipse cx="345" cy="445" rx="118" ry="28" fill="#fde9a8" stroke="#7a5a00" stroke-width="1.8"/>
+    <text x="345" y="442" text-anchor="middle" font-size="13" fill="#0f172a">Score &amp; Rank</text>
+    <text x="345" y="458" text-anchor="middle" font-size="13" fill="#0f172a">Opportunities</text>
+  </g>
+
+  <!-- Actor Associations -->
+  <g stroke="#1e293b" stroke-width="1.5">
+    <line x1="108" y1="205" x2="235" y2="115"/>
+    <line x1="108" y1="220" x2="230" y2="205"/>
+
+    <line x1="872" y1="395" x2="755" y2="295"/>
+    <line x1="872" y1="405" x2="760" y2="375"/>
+    <line x1="872" y1="418" x2="765" y2="465"/>
+  </g>
+
+  <!-- Multiplicities -->
+  <text x="115" y="196" font-size="11" fill="#b91c1c" font-weight="bold">1</text>
+  <text x="215" y="128" font-size="11" fill="#b91c1c" font-weight="bold">0..*</text>
+  <text x="212" y="218" font-size="11" fill="#b91c1c" font-weight="bold">0..*</text>
+
+  <text x="858" y="388" font-size="11" fill="#b91c1c" font-weight="bold">1</text>
+  <text x="765" y="290" font-size="11" fill="#b91c1c" font-weight="bold">0..*</text>
+  <text x="772" y="370" font-size="11" fill="#b91c1c" font-weight="bold">0..*</text>
+  <text x="772" y="458" font-size="11" fill="#b91c1c" font-weight="bold">0..*</text>
+
+  <!-- Include / Extend Relationships -->
+  <g stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)">
+    <!-- Filter and Sort extends Search -->
+    <line x1="535" y1="115" x2="458" y2="115"/>
+    <!-- Save Opportunity includes Validate Listing Availability -->
+    <line x1="535" y1="295" x2="466" y2="295"/>
+    <!-- View Recommended Opportunities includes Score & Rank Opportunities -->
+    <line x1="526" y1="458" x2="465" y2="449"/>
+    <!-- Select Recommendation Strategy extends View Recommended Opportunities -->
+    <line x1="458" y1="524" x2="536" y2="484"/>
+  </g>
+
+  <text x="496" y="106" text-anchor="middle" font-size="11" fill="#334155">&lt;&lt;extend&gt;&gt;</text>
+  <text x="500" y="286" text-anchor="middle" font-size="11" fill="#334155">&lt;&lt;include&gt;&gt;</text>
+  <text x="496" y="442" text-anchor="middle" font-size="11" fill="#334155">&lt;&lt;include&gt;&gt;</text>
+  <text x="515" y="518" text-anchor="middle" font-size="11" fill="#334155">&lt;&lt;extend&gt;&gt;</text>
+</svg>
