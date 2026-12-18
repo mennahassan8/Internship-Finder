@@ -3,6 +3,7 @@
 from ..models.employer_profile import SIZE_OPTIONS, EmployerProfile
 from ..repositories.employer_profile_repository import EmployerProfileRepository
 from ..services.auth_service import role_required
+from ..services.employer_dashboard_service import get_employer_dashboard_stats
 from ..utils.constants import (
     COUNTRIES, INDUSTRY_OTHER, INDUSTRY_OPTIONS, ORGANIZATION_TYPES,
 )
@@ -88,6 +89,20 @@ def show_profile():
         profile=profile,
         **_template_options(profile),
     )
+
+
+@employer_profile_bp.route("/dashboard", methods=["GET"])
+@role_required("employer")
+def dashboard():
+    """FR-32: show application statistics for this employer's own listings."""
+    profile = EmployerProfileRepository().get_by_user_id(session["user_id"])
+    if profile is None:
+        flash("Create your organization profile before viewing the dashboard.", "error")
+        return redirect(url_for("employer_profile.show_profile"))
+
+    # The service combines repository aggregates; the repository filters by profile id.
+    stats = get_employer_dashboard_stats(profile.employer_profile_id)
+    return render_template("employer/dashboard.html", profile=profile, stats=stats)
 
 
 @employer_profile_bp.route("/profile", methods=["POST"])

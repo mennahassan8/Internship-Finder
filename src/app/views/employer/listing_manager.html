@@ -35,7 +35,12 @@
     <a class="tab-link {{ 'active' if tab|default('active') == 'archived' else '' }}"
        href="{{ url_for('opportunity.listing_manager', tab='archived') }}">Archived</a>
   </div>
-  <a class="btn" href="{{ url_for('opportunity.new_listing') }}">Create listing</a>
+  <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+    {% if has_endpoint('employer_profile.dashboard') %}
+      <a class="btn btn-outline" href="{{ url_for('employer_profile.dashboard') }}">View dashboard</a>
+    {% endif %}
+    <a class="btn" href="{{ url_for('opportunity.new_listing') }}">Create listing</a>
+  </div>
 </div>
 
 <div class="stat-grid">
