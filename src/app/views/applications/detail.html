@@ -17,6 +17,21 @@
   <span class="badge {{ application.status_badge_class() }}">{{ application.status_label() }}</span>
 </div>
 
+{% if application.current_status in ['submitted', 'under_review', 'shortlisted'] %}
+  {% set scheduled_interviews = interviews|selectattr('status', 'equalto', 'scheduled')|list %}
+  <div class="card">
+    {% if scheduled_interviews %}
+      <p class="cv-hint">This application cannot be withdrawn because an interview is scheduled.</p>
+    {% else %}
+      <form method="post" action="{{ url_for('application.withdraw', application_id=application.application_id) }}"
+            onsubmit="return confirm('Withdraw this application? This cannot be undone.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline" type="submit">Withdraw application</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+
 <div class="card">
   <h2 class="card-title">Status timeline</h2>
   {% if history %}

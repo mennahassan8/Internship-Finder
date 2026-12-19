@@ -5,6 +5,7 @@ from ...models.application import ALLOWED_TRANSITIONS, STATUSES, Application
 from ...models.application_status_history import STATUS_LABELS
 from ...models.employer_profile import EmployerProfile
 from ...models.opportunity import Opportunity
+from ...repositories.application_repository import ApplicationRepository
 from ...services.auth_service import role_required
 from ...services.notification_service import notify
 
@@ -38,7 +39,7 @@ def list_applicants(opportunity_id):
     if sort not in ("newest", "oldest"):
         sort = "newest"
 
-    applicants = Application.list_by_opportunity(
+    applicants = ApplicationRepository().list_by_opportunity(
         listing.opportunity_id,
         status=status_filter,
         sort=sort,
@@ -63,7 +64,9 @@ def applicant_detail(application_id):
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    record = Application.find_detail_for_employer(application_id, profile.employer_profile_id)
+    record = ApplicationRepository().find_detail_for_employer(
+        application_id, profile.employer_profile_id
+    )
     if record is None:
         abort(404)
 
@@ -87,7 +90,9 @@ def update_status(application_id):
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    record = Application.find_detail_for_employer(application_id, profile.employer_profile_id)
+    record = ApplicationRepository().find_detail_for_employer(
+        application_id, profile.employer_profile_id
+    )
     if record is None:
         abort(404)
 
@@ -118,7 +123,7 @@ def update_status(application_id):
             **record,
         ), 400
 
-    Application.change_status(
+    ApplicationRepository().change_status(
         application_id=application.application_id,
         new_status=new_status,
         changed_by=session["user_id"],

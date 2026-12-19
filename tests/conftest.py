@@ -10,7 +10,11 @@ from werkzeug.security import generate_password_hash
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from app import create_app
-from app.models.application import Application, DuplicateApplicationError
+from app.models.application import (
+    Application,
+    ApplicationWithdrawalError,
+    DuplicateApplicationError,
+)
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV
 from app.models.employer_profile import EmployerProfile
@@ -22,8 +26,14 @@ from app.models.report import Report
 from app.models.saved_opportunity import SavedOpportunity
 from app.models.student_profile import StudentProfile
 from app.models.user import User
+from app.repositories.application_repository import ApplicationRepository
+from app.repositories.application_status_history_repository import (
+    ApplicationStatusHistoryRepository,
+)
 from app.repositories.base_repository import BaseRepository
+from app.repositories.cv_repository import CVRepository
 from app.repositories.employer_profile_repository import EmployerProfileRepository
+from app.repositories.interview_repository import InterviewRepository
 from app.repositories.moderation_action_repository import ModerationActionRepository
 from app.repositories.opportunity_repository import OpportunityRepository
 from app.repositories.opportunity_search_repository import OpportunitySearchRepository
@@ -39,6 +49,51 @@ TEST_PASSWORD = "StrongPass123!"
 # Legacy tests patch model static methods. Controllers now call repositories,
 # so mirror each of those patches onto the matching repository method(s) too.
 _MODEL_TO_REPO = {
+    (Application, "change_status"): ((ApplicationRepository, "change_status"),),
+    (Application, "exists"): ((ApplicationRepository, "exists"),),
+    (Application, "find_by_student_and_opportunity"): (
+        (ApplicationRepository, "find_by_student_and_opportunity"),
+    ),
+    (Application, "find_by_id"): ((ApplicationRepository, "get_by_id"),),
+    (Application, "create"): ((ApplicationRepository, "create"),),
+    (Application, "applied_opportunity_ids"): (
+        (ApplicationRepository, "applied_opportunity_ids"),
+    ),
+    (Application, "list_by_student"): ((ApplicationRepository, "list_by_student"),),
+    (Application, "find_detail_for_student"): (
+        (ApplicationRepository, "find_detail_for_student"),
+    ),
+    (Application, "recent_for_dashboard"): (
+        (ApplicationRepository, "recent_for_dashboard"),
+    ),
+    (Application, "list_by_opportunity"): (
+        (ApplicationRepository, "list_by_opportunity"),
+    ),
+    (Application, "find_detail_for_employer"): (
+        (ApplicationRepository, "find_detail_for_employer"),
+    ),
+    (Application, "withdraw"): ((ApplicationRepository, "withdraw"),),
+    (ApplicationStatusHistory, "add"): (
+        (ApplicationStatusHistoryRepository, "add"),
+    ),
+    (ApplicationStatusHistory, "list_by_application"): (
+        (ApplicationStatusHistoryRepository, "list_by_application"),
+    ),
+    (CV, "get_active"): ((CVRepository, "get_active"),),
+    (CV, "find_by_id"): ((CVRepository, "get_by_id"),),
+    (CV, "store"): ((CVRepository, "store"),),
+    (CV, "replace"): ((CVRepository, "replace"),),
+    (CV, "remove_active"): ((CVRepository, "remove_active"),),
+    (CV, "is_accessible_by_employer"): (
+        (CVRepository, "is_accessible_by_employer"),
+    ),
+    (Interview, "find_by_id"): ((InterviewRepository, "get_by_id"),),
+    (Interview, "list_by_application"): (
+        (InterviewRepository, "list_by_application"),
+    ),
+    (Interview, "schedule"): ((InterviewRepository, "schedule"),),
+    (Interview, "reschedule"): ((InterviewRepository, "reschedule"),),
+    (Interview, "cancel"): ((InterviewRepository, "cancel"),),
     (EmployerProfile, "find_by_user_id"): ((EmployerProfileRepository, "get_by_user_id"),),
     (EmployerProfile, "find_by_id"): ((EmployerProfileRepository, "get_by_id"),),
     (EmployerProfile, "create"): ((EmployerProfileRepository, "create"),),
@@ -383,6 +438,14 @@ def fake_db(monkeypatch):
                 })
             return results
 
+        def app_recent_for_dashboard(student_profile_id, limit=5):
+            items = app_list_by_student(student_profile_id)
+            active_count = sum(
+                item["current_status"] in ("submitted", "under_review", "shortlisted", "accepted")
+                for item in items
+            )
+            return active_count, items[:limit]
+
         def app_detail_for_student(application_id, student_profile_id):
             a = db["applications"].get(application_id)
             if a is None or a.student_profile_id != student_profile_id:
@@ -407,6 +470,10 @@ def fake_db(monkeypatch):
         monkeypatch.setattr(Application, "create", staticmethod(app_create))
         monkeypatch.setattr(Application, "applied_opportunity_ids", staticmethod(app_applied_ids))
         monkeypatch.setattr(Application, "list_by_student", staticmethod(app_list_by_student))
+        monkeypatch.setattr(
+            Application, "recent_for_dashboard",
+            staticmethod(app_recent_for_dashboard),
+        )
         monkeypatch.setattr(Application, "find_detail_for_student", staticmethod(app_detail_for_student))
         def app_list_by_opportunity(opportunity_id, status="", sort="newest"):
             from app.models.application import Application
@@ -465,7 +532,61 @@ def fake_db(monkeypatch):
             hist_add(application_id, old_status, new_status, changed_by, change_note or None)
             return old_status, new_status
 
+        def app_withdraw(application_id, student_profile_id, user_id):
+            application = db["applications"].get(application_id)
+            if application is None or application.student_profile_id != student_profile_id:
+                return False
+            student_profile = next(
+                (
+                    profile for profile in db["profiles"].values()
+                    if profile.student_profile_id == student_profile_id
+                ),
+                None,
+            )
+            if student_profile is None or student_profile.user_id != user_id:
+                return False
+            if not Application.is_withdrawable(application.current_status):
+                raise ApplicationWithdrawalError(
+                    "This application can no longer be withdrawn."
+                )
+            if any(
+                interview.application_id == application_id
+                and interview.status == "scheduled"
+                for interview in db["interviews"].values()
+            ):
+                raise ApplicationWithdrawalError(
+                    "You cannot withdraw an application after an interview has been scheduled."
+                )
+
+            old_status = application.current_status
+            application.current_status = "withdrawn"
+            hist_add(
+                application_id,
+                old_status,
+                "withdrawn",
+                user_id,
+                "Application withdrawn by student",
+            )
+            opportunity = db["opportunities"].get(application.opportunity_id)
+            employer = (
+                db["employer_profiles"].get(opportunity.employer_profile_id)
+                if opportunity else None
+            )
+            student = db["profiles"].get(student_profile_id)
+            student_user = find_by_id(student.user_id) if student else None
+            if employer is not None:
+                from app.services.notification_service import notify
+
+                notify(
+                    employer.user_id,
+                    "application_withdrawn",
+                    f"{student_user.full_name if student_user else 'A student'} withdrew "
+                    f"their application for {opportunity.title}.",
+                )
+            return True
+
         monkeypatch.setattr(Application, "change_status", staticmethod(app_change_status))
+        monkeypatch.setattr(Application, "withdraw", staticmethod(app_withdraw))
         monkeypatch.setattr(Application, "list_by_opportunity", staticmethod(app_list_by_opportunity))
         monkeypatch.setattr(Application, "find_detail_for_employer", staticmethod(app_detail_for_employer))
 

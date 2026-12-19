@@ -1,10 +1,10 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ...models.application import Application
 from ...models.saved_opportunity import (DuplicateSavedOpportunityError,
                                          SavedOpportunity)
 from ...models.student_profile import StudentProfile
+from ...repositories.application_repository import ApplicationRepository
 from ...repositories.opportunity_search_repository import OpportunitySearchRepository
 from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
 from ...services.auth_service import is_safe_next, role_required
@@ -63,7 +63,9 @@ def _handle_save(opportunity_id):
 def list_saved():
     profile = StudentProfile.get_or_create(session["user_id"])
     saved_items = SavedOpportunityRepository.list_by_student(profile.student_profile_id)
-    applied_ids = Application.applied_opportunity_ids(profile.student_profile_id)
+    applied_ids = ApplicationRepository().applied_opportunity_ids(
+        profile.student_profile_id
+    )
     return render_template(
         "saved/index.html",
         saved_items=saved_items,

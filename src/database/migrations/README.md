@@ -19,6 +19,7 @@ Get-Content src\database\migrations\001_employer_profile_fields.sql | mysql -u r
 | `005_interviews.sql` | Adds the `interviews` table with `replaces_interview_id` history tracking (FR-23, FR-24). |
 | `006_reports_and_report_fk.sql` | Adds `reports` table, `fk_moderation_report` FK on `moderation_actions`, and `hidden` listing status (FR-27, FR-28). |
 | `007_interviews_replaces_column.sql` | Adds `interviews.replaces_interview_id` to databases that created the table before FR-24. |
+| `008_application_withdrawal.sql` | Adds the terminal `withdrawn` application status for FR-31. |
 
 
 For an existing database, review the migration SQL and confirm the database/schema

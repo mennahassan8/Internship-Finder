@@ -9,9 +9,16 @@ from app.models.application import Application
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.cv import CV, MAX_FILE_SIZE_BYTES
 from app.models.employer_profile import EmployerProfile
+from app.models.interview import Interview
 from app.models.opportunity import Opportunity
 from app.models.user import User
-from conftest import TEST_PASSWORD, make_app, register_data, sign_in
+from conftest import (
+    TEST_PASSWORD,
+    make_app,
+    register_data,
+    seed_employer_profile,
+    sign_in,
+)
 
 VALID_PDF = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
 FUTURE = date.today() + timedelta(days=30)
@@ -29,6 +36,40 @@ def _complete_profile(fake_db, user_id=1):
     profile.graduation_year = 2027
     profile.skills = "Python, SQL"
     return profile
+
+
+def _seed_withdrawable_application(fake_db):
+    profile = fake_db["profiles"][1]
+    employer_user_id = User.register(
+        "Brightworks HR", "hr-withdraw@example.com", TEST_PASSWORD, "employer"
+    )
+    employer = seed_employer_profile(
+        fake_db, employer_user_id, organization_name="Brightworks"
+    )
+    opportunity = Opportunity(
+        opportunity_id=1,
+        employer_profile_id=employer.employer_profile_id,
+        title="Software Engineering Intern",
+        type="internship",
+        location="Cairo",
+        deadline=FUTURE,
+        status="published",
+        published_at=datetime.now(),
+    )
+    fake_db["opportunities"][opportunity.opportunity_id] = opportunity
+    application = Application(
+        application_id=1,
+        student_profile_id=profile.student_profile_id,
+        opportunity_id=opportunity.opportunity_id,
+        current_status="submitted",
+        submitted_at=datetime.now(),
+    )
+    fake_db["applications"][application.application_id] = application
+    ApplicationStatusHistory.add(
+        application.application_id, "", "submitted", profile.user_id,
+        "Application submitted",
+    )
+    return application, employer
 
 
 @pytest.fixture
@@ -447,3 +488,96 @@ def test_csrf_protects_cv_and_application_posts(fake_db, opp_store):
     assert csrf_client.post("/student/cv", data={"cv_file": _pdf_file()},
                             content_type="multipart/form-data").status_code == 400
     assert csrf_client.post("/applications", data={"opportunity_id": 1}).status_code == 400
+    assert csrf_client.post(
+        "/student/applications/1/withdraw"
+    ).status_code == 400
+
+
+def test_student_can_withdraw_owned_application_and_employer_is_notified(
+        student_client, fake_db):
+    application, employer = _seed_withdrawable_application(fake_db)
+
+    detail = student_client.get(
+        f"/student/applications/{application.application_id}"
+    )
+    assert b"Withdraw application" in detail.data
+
+    response = student_client.post(
+        f"/student/applications/{application.application_id}/withdraw",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Your application was withdrawn." in response.data
+    assert application.current_status == "withdrawn"
+    history = ApplicationStatusHistory.list_by_application(application.application_id)
+    assert [entry.new_status for entry in history] == ["submitted", "withdrawn"]
+    notifications = [
+        notification
+        for notification in fake_db["notifications"].values()
+        if notification.user_id == employer.user_id
+    ]
+    assert len(notifications) == 1
+    assert notifications[0].notification_type == "application_withdrawn"
+
+
+def test_student_cannot_withdraw_application_with_scheduled_interview(
+        student_client, fake_db):
+    application, _ = _seed_withdrawable_application(fake_db)
+    fake_db["interviews"][1] = Interview(
+        interview_id=1,
+        application_id=application.application_id,
+        scheduled_at=datetime.now() + timedelta(days=1),
+        mode="online",
+    )
+
+    response = student_client.post(
+        f"/student/applications/{application.application_id}/withdraw",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"cannot be withdrawn because an interview is scheduled" in response.data
+    assert application.current_status == "submitted"
+    assert len(ApplicationStatusHistory.list_by_application(application.application_id)) == 1
+    assert fake_db["notifications"] == {}
+
+
+def test_student_cannot_withdraw_another_students_application(client, fake_db):
+    client.post("/register", data=register_data())
+    owner_profile = fake_db["profiles"][1]
+    application, _ = _seed_withdrawable_application(fake_db)
+
+    client.post("/logout")
+    client.post(
+        "/register",
+        data=register_data(full_name="Student Two", email="student-two@example.com"),
+    )
+    sign_in(client, "student-two@example.com")
+
+    response = client.post(
+        f"/student/applications/{application.application_id}/withdraw"
+    )
+
+    assert response.status_code == 404
+    assert application.student_profile_id == owner_profile.student_profile_id
+    assert application.current_status == "submitted"
+    assert len(ApplicationStatusHistory.list_by_application(application.application_id)) == 1
+
+
+@pytest.mark.parametrize("status", ["accepted", "rejected", "withdrawn"])
+def test_student_cannot_withdraw_application_in_terminal_status(
+        student_client, fake_db, status):
+    application, _ = _seed_withdrawable_application(fake_db)
+    application.current_status = status
+
+    response = student_client.post(
+        f"/student/applications/{application.application_id}/withdraw",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"can no longer be withdrawn" in response.data
+    assert application.current_status == status
+    assert len(ApplicationStatusHistory.list_by_application(application.application_id)) == 1
+    assert fake_db["notifications"] == {}

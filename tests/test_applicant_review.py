@@ -354,10 +354,11 @@ def test_employer_without_profile_redirected_to_profile_setup(client, fake_db, r
     assert resp.status_code == 302 and "/employer/profile" in resp.headers["Location"]
 
 
-# ---------- SQL query unit test (stubbed cursor) ----------
+# ---------- Repository query unit test (stubbed cursor) ----------
 
 def test_application_employer_sql_queries_use_params_and_ownership(monkeypatch):
-    from app.models import application as app_mod
+    from app.repositories.application_repository import ApplicationRepository
+    from app.repositories.base_repository import BaseRepository
 
     class FakeCursor:
         def __init__(self, rows=None):
@@ -402,9 +403,13 @@ def test_application_employer_sql_queries_use_params_and_ownership(monkeypatch):
         "cv_file_size_bytes": 1024,
     }
     list_conn = FakeConn(FakeCursor(rows=[row]))
-    monkeypatch.setattr(app_mod, "get_db", lambda: list_conn)
+    monkeypatch.setattr(
+        BaseRepository, "_default_connection", staticmethod(lambda: list_conn)
+    )
 
-    items = Application.list_by_opportunity(10, status="shortlisted", sort="oldest")
+    items = ApplicationRepository().list_by_opportunity(
+        10, status="shortlisted", sort="oldest"
+    )
     assert len(items) == 1
     assert items[0]["student_name"] == "Maya Chen"
     assert items[0]["has_cv"] is True
@@ -416,8 +421,10 @@ def test_application_employer_sql_queries_use_params_and_ownership(monkeypatch):
     assert "password_hash" not in sql and "email" not in sql
 
     detail_conn = FakeConn(FakeCursor(rows=[]))
-    monkeypatch.setattr(app_mod, "get_db", lambda: detail_conn)
-    assert Application.find_detail_for_employer(5, 99) is None
+    monkeypatch.setattr(
+        BaseRepository, "_default_connection", staticmethod(lambda: detail_conn)
+    )
+    assert ApplicationRepository().find_detail_for_employer(5, 99) is None
     d_sql, d_params = detail_conn.cursor_obj.executed[0]
     assert "o.employer_profile_id = %s" in d_sql
     assert d_params == (5, 99)

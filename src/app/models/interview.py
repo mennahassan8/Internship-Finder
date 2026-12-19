@@ -1,7 +1,5 @@
 from datetime import datetime
 
-from ..db import get_db
-
 MODES = ("online", "in_person", "phone")
 MODE_LABELS = {
     "online": "Online",
@@ -20,6 +18,10 @@ STATUS_BADGES = {
     "cancelled": "badge-rejected",
 }
 MEETING_DETAILS_LIMIT = 255
+
+
+class InterviewStateError(ValueError):
+    """Raised when an interview mutation is invalid for its current state."""
 
 
 def _parse_scheduled_at(raw):
@@ -88,76 +90,38 @@ class Interview:
 
         return (len(errors) == 0), errors, parsed_dt, (clean_details or None)
 
+    # TODO(bonus): remove these zero-SQL compatibility shims after callers
+    # and tests have migrated to InterviewRepository.
     @staticmethod
     def find_by_id(interview_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM interviews WHERE interview_id = %s", (interview_id,))
-            row = cur.fetchone()
-        return Interview(**row) if row else None
+        from ..repositories.interview_repository import InterviewRepository
+
+        return InterviewRepository().get_by_id(interview_id)
 
     @staticmethod
     def list_by_application(application_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM interviews WHERE application_id = %s "
-                "ORDER BY scheduled_at DESC, interview_id DESC",
-                (application_id,),
-            )
-            rows = cur.fetchall()
-        return [Interview(**row) for row in rows]
+        from ..repositories.interview_repository import InterviewRepository
+
+        return InterviewRepository().list_by_application(application_id)
 
     @staticmethod
     def schedule(application_id, scheduled_at, mode, meeting_details=None):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "INSERT INTO interviews "
-                "(application_id, scheduled_at, mode, meeting_details, status) "
-                "VALUES (%s, %s, %s, %s, 'scheduled')",
-                (application_id, scheduled_at, mode, meeting_details),
-            )
-            interview_id = cur.lastrowid
-        db.commit()
-        return interview_id
+        from ..repositories.interview_repository import InterviewRepository
+
+        return InterviewRepository().schedule(
+            application_id, scheduled_at, mode, meeting_details
+        )
 
     @staticmethod
     def reschedule(interview_id, new_scheduled_at, mode, meeting_details=None):
-        """Mark the previous interview rescheduled and create a new scheduled row."""
-        db = get_db()
-        try:
-            with db.cursor() as cur:
-                cur.execute(
-                    "SELECT application_id FROM interviews WHERE interview_id = %s",
-                    (interview_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    raise ValueError("Interview not found.")
-                cur.execute(
-                    "UPDATE interviews SET status = 'rescheduled' WHERE interview_id = %s",
-                    (interview_id,),
-                )
-                cur.execute(
-                    "INSERT INTO interviews "
-                    "(application_id, replaces_interview_id, scheduled_at, mode, meeting_details, status) "
-                    "VALUES (%s, %s, %s, %s, %s, 'scheduled')",
-                    (row["application_id"], interview_id, new_scheduled_at, mode, meeting_details),
-                )
-                new_id = cur.lastrowid
-            db.commit()
-            return new_id
-        except Exception:
-            db.rollback()
-            raise
+        from ..repositories.interview_repository import InterviewRepository
+
+        return InterviewRepository().reschedule(
+            interview_id, new_scheduled_at, mode, meeting_details
+        )
 
     @staticmethod
     def cancel(interview_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE interviews SET status = 'cancelled' WHERE interview_id = %s",
-                (interview_id,),
-            )
-        db.commit()
+        from ..repositories.interview_repository import InterviewRepository
+
+        return InterviewRepository().cancel(interview_id)
