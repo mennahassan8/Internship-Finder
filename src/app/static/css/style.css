@@ -341,3 +341,14 @@ a:hover { text-decoration: underline; }
   .search-result-card { padding: 16px; }
   .search-result-actions, .search-result-actions .btn { width: 100%; }
 }
+
+.history-filters { padding: 20px; margin-bottom: 16px; }
+.history-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px 16px; }
+.history-grid .field { margin-bottom: 0; }
+.history-grid select, .history-grid input { width: 100%; min-width: 0; }
+.history-search { grid-column: 1 / -1; }
+.history-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.history-count { color: var(--muted, #6b7280); margin: 0 0 10px; font-size: 0.95rem; }
+.history-target span { display: block; }
+.history-grid select[aria-invalid="true"] { border-color: var(--error); }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 20px 0; flex-wrap: wrap; }

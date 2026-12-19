@@ -100,3 +100,32 @@ def test_repositories_against_real_mysql(mysql_client):
         assert notes.find_for_user(first, user_id + 999) is None
         assert notes.mark_all_read(user_id) == 1
         assert [n.is_unread() for n in notes.list_for_user(user_id)] == [False, False]
+
+
+def _login(client, email, password="Password123"):
+    return client.post("/login", data={"email": email, "password": password})
+
+
+def test_moderation_history_on_real_mysql(mysql_client):
+    _login(mysql_client, "admin@icp.edu")
+    mysql_client.post("/admin/employers/2/approve", data={})
+    mysql_client.post("/admin/accounts/3/suspend", data={})
+    page = mysql_client.get("/admin/moderation-history")
+    assert page.status_code == 200
+    assert b"Approved employer" in page.data and b"Suspended account" in page.data
+    only_suspend = mysql_client.get("/admin/moderation-history?action=suspend&q=omar")
+    assert b"Omar" in only_suspend.data and b"Approved employer</span>" not in only_suspend.data
+    mysql_client.post("/admin/accounts/3/reactivate", data={})
+    mysql_client.post("/logout")
+
+
+def test_change_password_on_real_mysql(mysql_client):
+    _login(mysql_client, "maya@university.edu")
+    resp = mysql_client.post("/account/password", data={
+        "current_password": "Password123", "new_password": "Harbor#Light72",
+        "confirm_password": "Harbor#Light72"})
+    assert resp.status_code == 302
+    mysql_client.post("/logout")
+    assert _login(mysql_client, "maya@university.edu").status_code == 401
+    assert _login(mysql_client, "maya@university.edu", "Harbor#Light72").status_code == 302
+    mysql_client.post("/logout")

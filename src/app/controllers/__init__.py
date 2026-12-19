@@ -7,6 +7,7 @@ def register_blueprints(app):
     from .public.auth_controller import auth_bp
     from .public.main_controller import main_bp
     from .public.notification_controller import notification_bp
+    from .public.account_controller import account_bp
 
     # Student
     from .student.application_controller import application_bp
@@ -29,11 +30,13 @@ def register_blueprints(app):
     from .admin.account_admin_controller import account_admin_bp
     from .admin.employer_approval_controller import employer_approval_bp
     from .admin.moderation_controller import moderation_bp
+    from .admin.moderation_history_controller import moderation_history_bp
 
     blueprints = (
         main_bp,
         auth_bp,
         notification_bp,
+        account_bp,
         student_bp,
         cv_bp,
         application_bp,
@@ -48,6 +51,7 @@ def register_blueprints(app):
         employer_approval_bp,
         account_admin_bp,
         moderation_bp,
+        moderation_history_bp,
     )
     for blueprint in blueprints:
         app.register_blueprint(blueprint)

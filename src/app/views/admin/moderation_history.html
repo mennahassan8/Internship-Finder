@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Moderation history{% endblock %}
+{% block content %}
+<p class="eyebrow">Administrator</p>
+<h1 class="page-title">Moderation history</h1>
+<p class="page-subtitle">Every decision taken by administrators: employer approvals, listing moderation and account status changes.</p>
+
+<form method="get" action="{{ url_for('moderation_history.history') }}" class="card history-filters" novalidate>
+  <div class="history-grid">
+    <div class="field">
+      <label for="action">Action</label>
+      <select id="action" name="action" {% if errors.get('action') %}aria-invalid="true"{% endif %}>
+        <option value="">All actions</option>
+        {% for key, label in labels.items() %}
+          <option value="{{ key }}" {% if form.action == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('action') %}<p class="field-error">{{ errors.action }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="admin">Administrator</label>
+      <select id="admin" name="admin" {% if errors.get('admin') %}aria-invalid="true"{% endif %}>
+        <option value="">All administrators</option>
+        {% for item in admins %}
+          <option value="{{ item.user_id }}" {% if form.admin == item.user_id|string %}selected{% endif %}>{{ item.full_name }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('admin') %}<p class="field-error">{{ errors.admin }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="from">From</label>
+      <input id="from" name="from" type="date" value="{{ form.from }}" class="{{ 'invalid' if errors.get('from') }}">
+      {% if errors.get('from') %}<p class="field-error">{{ errors['from'] }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="to">To</label>
+      <input id="to" name="to" type="date" value="{{ form.to }}" class="{{ 'invalid' if errors.get('to') }}">
+      {% if errors.get('to') %}<p class="field-error">{{ errors.to }}</p>{% endif %}
+    </div>
+    <div class="field history-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" value="{{ form.q }}" maxlength="{{ validation.SEARCH_QUERY_MAX }}" placeholder="Name, email, listing or note">
+    </div>
+  </div>
+  <div class="history-actions">
+    <button type="submit" class="btn">Apply filters</button>
+    <a href="{{ url_for('moderation_history.history') }}" class="btn btn-outline">Clear</a>
+  </div>
+</form>
+
+<p class="history-count">{{ total }} action{{ '' if total == 1 else 's' }} found</p>
+
+<div class="card table-card">
+  {% if actions %}
+    <table class="admin-table responsive-table">
+      <thead>
+        <tr><th>When</th><th>Action</th><th>Target</th><th>By</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for item in actions %}
+          <tr>
+            <td data-label="When">{{ item.created_at.strftime('%d %b %Y, %H:%M') if item.created_at else '' }}</td>
+            <td data-label="Action"><span class="badge {{ 'badge-rejected' if item.action_type in ('reject_employer', 'hide_listing', 'suspend') else 'badge-accepted' }}">{{ item.action_label() }}</span></td>
+            <td data-label="Target"><div class="history-target">
+              {% if item.opportunity_title %}<span>{{ item.opportunity_title }}</span>{% endif %}
+              {% if item.target_name %}<span>{{ item.target_name }}</span>{% if item.target_email %}<span class="audit-meta">{{ item.target_email }}</span>{% endif %}{% endif %}
+              {% if item.report_id %}<span class="audit-meta">Report #{{ item.report_id }}</span>{% endif %}
+            </div></td>
+            <td data-label="By">{{ item.admin_name }}</td>
+            <td data-label="Note">{{ item.action_note or '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No moderation actions found</p>
+      <p class="empty-text">{% if page_args %}Try different filters.{% else %}Decisions will appear here once an administrator acts.{% endif %}</p>
+    </div>
+  {% endif %}
+</div>
+
+{% if pages > 1 %}
+  <nav class="pagination" aria-label="History pages">
+    {% if page > 1 %}<a class="btn btn-outline" href="{{ url_for('moderation_history.history', page=page - 1, **page_args) }}">Previous</a>{% endif %}
+    <span class="audit-meta">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-outline" href="{{ url_for('moderation_history.history', page=page + 1, **page_args) }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}
