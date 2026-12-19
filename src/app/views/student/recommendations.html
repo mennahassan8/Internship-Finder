@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Recommended opportunities{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cv_applications.css') }}">
+
+<a class="back-link" href="{{ url_for('student.dashboard') }}">&larr; Back to dashboard</a>
+<div class="app-header-row">
+  <div>
+    <p class="eyebrow">For you</p>
+    <h1 class="page-title">Recommended opportunities</h1>
+    <p class="page-subtitle" style="margin-bottom: 0;">{{ strategy.description }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('student.show_profile') }}">Update skills &amp; profile</a>
+</div>
+
+<div class="card search-card">
+  <div class="action-row">
+    <span style="font-weight: 700; font-size: .92rem;">Matching mode:</span>
+    {% for key, label in strategy_options %}
+      <a class="btn btn-sm {{ '' if selected_strategy == key else 'btn-outline' }}"
+         href="{{ url_for('recommendation.index', strategy=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if recommendations %}
+  <p class="search-count">{{ recommendations|length }} recommended opportunities</p>
+  <ul class="search-results">
+    {% for item in recommendations %}
+      {% set opp = item.opportunity %}
+      {% set org = item.organization %}
+      <li class="card search-result-card">
+        <div class="search-result-main">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+            <h2 class="search-result-title" style="margin: 0;">{{ opp.title }}</h2>
+            <span class="badge badge-accepted">{{ item.score }}% match</span>
+          </div>
+          <p class="search-result-meta">
+            {{ org.organization_name }} · {{ opp.location or opp.remote_label() }} · {{ opp.type_label() }}
+          </p>
+          {% if item.matched_skills %}
+            <div class="skill-tags" style="margin-bottom: 8px;">
+              {% for matched in item.matched_skills %}
+                <span class="skill-tag">{{ matched }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <p class="search-result-deadline">Apply by {{ opp.deadline_display() }}</p>
+        </div>
+
+        <div class="search-result-actions action-row">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('search.detail', opp_id=opp.opportunity_id) }}">View</a>
+          {% if has_endpoint('application.apply') %}
+            <a class="btn btn-sm" href="{{ url_for('application.apply', opportunity_id=opp.opportunity_id) }}">Apply</a>
+          {% endif %}
+          {% set saved_id = saved_map.get(opp.opportunity_id) %}
+          {% if saved_id %}
+            <form class="cv-inline-form" method="post" action="{{ url_for('saved_opportunity.remove', saved_opportunity_id=saved_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" class="btn btn-outline btn-sm">Remove from saved</button>
+            </form>
+          {% else %}
+            <form class="cv-inline-form" method="post" action="{{ url_for('saved_opportunity.save_from_form') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="opportunity_id" value="{{ opp.opportunity_id }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" class="btn btn-outline btn-sm">Save opportunity</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% elif not has_profile_info %}
+  <div class="card empty-state">
+    <h2 class="empty-title">Add your skills to get recommendations</h2>
+    <p class="empty-text">Update your skills, career interests, or study program so we can match you with open opportunities.</p>
+    <div style="margin-top: 14px;">
+      <a class="btn btn-sm" href="{{ url_for('student.show_profile') }}">Update profile</a>
+    </div>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <h2 class="empty-title">No matching recommendations yet</h2>
+    <p class="empty-text">No open opportunities matched your current profile under this mode. Try switching modes or browsing all listings.</p>
+    <div class="action-row" style="justify-content: center; margin-top: 14px;">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('search.index') }}">Browse opportunities</a>
+      <a class="btn btn-sm" href="{{ url_for('student.show_profile') }}">Update profile</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

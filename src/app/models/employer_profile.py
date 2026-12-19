@@ -1,5 +1,4 @@
-﻿from ..db import get_db
-from ..utils.constants import (
+﻿from ..utils.constants import (
     CITY_MAX, CONTACT_PHONE_FIELD_MAX, COUNTRY_MAX, EMAIL_MAX, INDUSTRY_MAX,
     LOCATION_MAX, ORG_DESC_MAX, ORG_NAME_MAX, ORG_SIZE_FIELD_MAX,
     ORG_TYPE_FIELD_MAX, SIZE_OPTIONS, WEBSITE_MAX,
@@ -125,72 +124,63 @@ class EmployerProfile:
         _, errors = EmployerProfile.clean(data, legacy=legacy)
         return errors
 
+    # The methods below are zero-SQL compatibility shims for callers that have
+    # not migrated yet. New code must call EmployerProfileRepository directly.
+
     @staticmethod
     def find_by_user_id(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM employer_profiles WHERE user_id = %s", (user_id,))
-            row = cur.fetchone()
-        return EmployerProfile(**row) if row else None
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        return EmployerProfileRepository().get_by_user_id(user_id)
 
     @staticmethod
     def find_by_id(employer_profile_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM employer_profiles WHERE employer_profile_id = %s",
-                (employer_profile_id,),
-            )
-            row = cur.fetchone()
-        return EmployerProfile(**row) if row else None
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        return EmployerProfileRepository().get_by_id(employer_profile_id)
 
     @staticmethod
     def create(user_id, organization_name, description=None, industry=None,
                location=None, contact_email=None, contact_phone=None,
                website=None, organization_size=None, city=None, country=None,
                organization_type=None):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "INSERT INTO employer_profiles (user_id, organization_name, description, "
-                "industry, location, contact_email, contact_phone, website, "
-                "organization_size, city, country, organization_type) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                (user_id, organization_name, description, industry, location,
-                 contact_email, contact_phone, website, organization_size,
-                 city, country, organization_type),
-            )
-            new_id = cur.lastrowid
-        db.commit()
-        return new_id
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        return EmployerProfileRepository().create(
+            user_id, organization_name, description=description, industry=industry,
+            location=location, contact_email=contact_email,
+            contact_phone=contact_phone, website=website,
+            organization_size=organization_size, city=city, country=country,
+            organization_type=organization_type,
+        )
 
     @staticmethod
     def list_pending():
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT ep.*, u.full_name AS contact_name, u.email AS account_email "
-                "FROM employer_profiles ep JOIN users u ON u.user_id = ep.user_id "
-                "WHERE ep.verification_status = 'pending' "
-                "ORDER BY ep.created_at, ep.employer_profile_id"
-            )
-            return cur.fetchall()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        # Flatten bundles to the legacy row shape used by the admin template.
+        bundles = EmployerProfileRepository().list_pending()
+        return [
+            {**vars(bundle["profile"]),
+             "contact_name": bundle["contact_name"],
+             "account_email": bundle["account_email"]}
+            for bundle in bundles
+        ]
 
     @staticmethod
     def set_verification(employer_profile_id, status):
-        if status not in VERIFICATION_LABELS:
-            raise ValueError(status)
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE employer_profiles SET verification_status = %s "
-                "WHERE employer_profile_id = %s",
-                (status, employer_profile_id),
-            )
-        db.commit()
+        # TODO(bonus): remove once callers use the repository
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        EmployerProfileRepository().set_verification(employer_profile_id, status)
 
     @staticmethod
     def create_pending(user_id, organization_name):
+        # TODO(bonus): remove once callers use the repository
         """Hook for registration: start an employer with a pending profile."""
         return EmployerProfile.create(user_id, organization_name)
 
@@ -198,17 +188,13 @@ class EmployerProfile:
     def update(user_id, organization_name, description, industry, location,
                contact_email, contact_phone, website, organization_size,
                city=None, country=None, organization_type=None):
+        # TODO(bonus): remove once callers use the repository
         # verification_status is deliberately not updated: editing a profile
         # must never change approval.
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE employer_profiles SET organization_name = %s, description = %s, "
-                "industry = %s, location = %s, contact_email = %s, contact_phone = %s, "
-                "website = %s, organization_size = %s, city = %s, country = %s, "
-                "organization_type = %s WHERE user_id = %s",
-                (organization_name, description, industry, location, contact_email,
-                 contact_phone, website, organization_size, city, country,
-                 organization_type, user_id),
-            )
-        db.commit()
+        from ..repositories.employer_profile_repository import EmployerProfileRepository
+
+        EmployerProfileRepository().update_by_user_id(
+            user_id, organization_name, description, industry, location,
+            contact_email, contact_phone, website, organization_size,
+            city, country, organization_type,
+        )

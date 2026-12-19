@@ -1,11 +1,12 @@
-﻿from flask import (Blueprint, abort, flash, redirect, render_template, request,
+from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.employer_profile import EmployerProfile
-from ..models.opportunity import (REMOTE_LABELS, REMOTE_OPTIONS, TYPE_LABELS,
+from ...repositories.employer_profile_repository import EmployerProfileRepository
+from ...repositories.opportunity_repository import OpportunityRepository
+from ...models.opportunity import (REMOTE_LABELS, REMOTE_OPTIONS, TYPE_LABELS,
                                   TYPES, Opportunity)
-from ..services.auth_service import role_required
-from ..utils.constants import ELIGIBILITY_OPTIONS, SKILLS_BY_CATEGORY
+from ...services.auth_service import role_required
+from ...utils.constants import ELIGIBILITY_OPTIONS, SKILLS_BY_CATEGORY
 
 opportunity_bp = Blueprint("opportunity", __name__, url_prefix="/employer/listings")
 
@@ -54,7 +55,7 @@ def _legacy_for_listing(listing):
 
 
 def _current_profile():
-    profile = EmployerProfile.find_by_user_id(session["user_id"])
+    profile = EmployerProfileRepository().get_by_user_id(session["user_id"])
     return profile
 
 
@@ -67,7 +68,7 @@ def _profile_or_redirect():
 
 
 def _owned_listing(opportunity_id, profile):
-    listing = Opportunity.find_by_id(opportunity_id)
+    listing = OpportunityRepository().get_by_id(opportunity_id)
     if listing is None or listing.employer_profile_id != profile.employer_profile_id:
         abort(404)
     return listing
@@ -117,11 +118,12 @@ def listing_manager():
     if tab not in ("active", "archived"):
         tab = "active"
 
-    active_listings = Opportunity.list_by_employer(profile.employer_profile_id)
+    repo = OpportunityRepository()
+    active_listings = repo.list_by_employer(profile.employer_profile_id)
     published = sum(1 for item in active_listings if item.status == "published")
     drafts = sum(1 for item in active_listings if item.status == "draft")
     listings = (
-        Opportunity.list_archived_by_employer(profile.employer_profile_id)
+        repo.list_archived_by_employer(profile.employer_profile_id)
         if tab == "archived"
         else active_listings
     )
@@ -164,10 +166,11 @@ def create_listing():
         flash("Please fix the highlighted fields. Nothing was saved.", "error")
         return _render_editor(profile, form=form, errors=errors, status_code=400)
 
-    opportunity_id = Opportunity.create_draft(
+    repo = OpportunityRepository()
+    opportunity_id = repo.create_draft(
         profile.employer_profile_id, **_form_data_to_kwargs(cleaned)
     )
-    listing = Opportunity.find_by_id(opportunity_id)
+    listing = repo.get_by_id(opportunity_id)
 
     if wants_publish:
         publish_errors = listing.publish_errors()
@@ -180,7 +183,7 @@ def create_listing():
                 profile, listing=listing, form=form, errors=publish_errors,
                 status_code=400,
             )
-        listing.publish()
+        OpportunityRepository().publish(listing)
         flash("Opportunity published.", "success")
         return redirect(url_for("opportunity.listing_manager"))
 
@@ -231,10 +234,11 @@ def update_listing(opportunity_id):
             profile, listing=listing, form=form, errors=errors, status_code=400
         )
 
-    listing.update(**_form_data_to_kwargs(cleaned))
+    repo = OpportunityRepository()
+    repo.update(listing, **_form_data_to_kwargs(cleaned))
 
     # Re-read so a publish decision uses the values just stored.
-    listing = Opportunity.find_by_id(opportunity_id)
+    listing = repo.get_by_id(opportunity_id)
 
     if wants_publish:
         publish_errors = listing.publish_errors()
@@ -247,7 +251,7 @@ def update_listing(opportunity_id):
                 profile, listing=listing, form=form, errors=publish_errors,
                 status_code=400,
             )
-        listing.publish()
+        OpportunityRepository().publish(listing)
         flash("Opportunity published.", "success")
         return redirect(url_for("opportunity.listing_manager"))
 
@@ -302,7 +306,7 @@ def close_listing(opportunity_id):
         flash("Only a published listing can be closed.", "error")
         return redirect(url_for("opportunity.listing_manager"))
 
-    listing.set_status("closed")
+    OpportunityRepository().set_status(listing, "closed")
     flash("Listing closed.", "success")
     return redirect(url_for("opportunity.listing_manager"))
 
@@ -322,6 +326,6 @@ def archive_listing(opportunity_id):
         flash("Only drafts and closed listings can be archived.", "error")
         return redirect(url_for("opportunity.listing_manager"))
 
-    listing.set_status("archived")
+    OpportunityRepository().set_status(listing, "archived")
     flash("Listing archived.", "success")
     return redirect(url_for("opportunity.listing_manager"))

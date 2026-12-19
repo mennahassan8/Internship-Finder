@@ -1,17 +1,18 @@
 from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.moderation_action import ACTION_LABELS, ModerationAction
-from ..models.report import Report
-from ..services.auth_service import role_required
-from ..services.moderation_service import (
+from ...models.moderation_action import ACTION_LABELS
+from ...repositories.moderation_action_repository import ModerationActionRepository
+from ...repositories.report_repository import ReportRepository
+from ...services.auth_service import role_required
+from ...services.moderation_service import (
     ReportAlreadyResolvedError,
     ReportNotFoundError,
     dismiss_report as service_dismiss_report,
     hide_reported_listing as service_hide_listing,
 )
-from ..utils.constants import ADMIN_NOTE_MAX
-from ..utils.validators import validate_admin_note
+from ...utils.constants import ADMIN_NOTE_MAX
+from ...utils.validators import validate_admin_note
 
 moderation_bp = Blueprint("moderation", __name__, url_prefix="/admin/reports")
 
@@ -32,8 +33,8 @@ def _render_detail(detail, note="", errors=None, status_code=200):
 @moderation_bp.route("", methods=["GET"])
 @role_required("admin")
 def queue():
-    open_reports = Report.list_open()
-    history = ModerationAction.list_recent(("hide_listing", "dismiss_report"))
+    open_reports = ReportRepository().list_open()
+    history = ModerationActionRepository().list_recent(("hide_listing", "dismiss_report"))
     return render_template(
         "admin/moderation_queue.html",
         open_reports=open_reports,
@@ -45,7 +46,7 @@ def queue():
 @moderation_bp.route("/<int:report_id>", methods=["GET"])
 @role_required("admin")
 def detail(report_id):
-    record = Report.find_detail(report_id)
+    record = ReportRepository().find_detail(report_id)
     if record is None:
         abort(404)
     return _render_detail(record)
@@ -54,7 +55,7 @@ def detail(report_id):
 @moderation_bp.route("/<int:report_id>/hide", methods=["POST"])
 @role_required("admin")
 def hide_listing(report_id):
-    record = Report.find_detail(report_id)
+    record = ReportRepository().find_detail(report_id)
     if record is None:
         abort(404)
 
@@ -79,7 +80,7 @@ def hide_listing(report_id):
 @moderation_bp.route("/<int:report_id>/dismiss", methods=["POST"])
 @role_required("admin")
 def dismiss_report(report_id):
-    record = Report.find_detail(report_id)
+    record = ReportRepository().find_detail(report_id)
     if record is None:
         abort(404)
 

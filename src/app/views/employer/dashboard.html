@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Employer dashboard{% endblock %}
+{% block page_class %}employer-page{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/employer.css', v='2026-12-04') }}">
+
+<p class="eyebrow">Employer dashboard</p>
+<h1 class="page-title">Application statistics</h1>
+<p class="page-subtitle">{{ profile.organization_name }} &middot; your listings only</p>
+
+<div class="employer-status-line">
+  <span class="badge {{ profile.verification_badge_class() }}">{{ profile.verification_label() }}</span>
+  <span class="employer-status-note">
+    This dashboard shows application counts for listings owned by your organization.
+  </span>
+</div>
+
+<div class="stat-grid">
+  <div class="card stat-card">
+    <p class="stat-label">Total listings</p>
+    <p class="stat-value">{{ stats.total_listings }}</p>
+    <p class="stat-note">All listings for this organization</p>
+  </div>
+  <div class="card stat-card">
+    <p class="stat-label">Total applications</p>
+    <p class="stat-value">{{ stats.total_applications }}</p>
+    <p class="stat-note">Across all of your listings</p>
+  </div>
+</div>
+
+<h2 class="section-title">Applications per listing</h2>
+{% if stats.per_listing %}
+  <div class="card" style="padding:0; overflow:auto;">
+    <table class="report-table" style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr>
+          <th style="text-align:left; padding:0.85rem 1rem;">Listing</th>
+          <th style="text-align:left; padding:0.85rem 1rem;">Applications</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stats.per_listing %}
+          <tr>
+            <td style="padding:0.85rem 1rem; border-top:1px solid #e5e7eb;">
+              {{ row.title }}
+              <span class="page-subtitle" style="margin-left:0.35rem;">#{{ row.opportunity_id }}</span>
+            </td>
+            <td style="padding:0.85rem 1rem; border-top:1px solid #e5e7eb;">
+              {{ row.application_count }}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p class="empty-title">No listings yet</p>
+    <p class="empty-text">Create a listing to start receiving applications. Your statistics will appear here.</p>
+  </div>
+{% endif %}
+
+<h2 class="section-title" style="margin-top:1.5rem;">Applications by status</h2>
+<div class="card" style="padding:0; overflow:auto;">
+  <table class="report-table" style="width:100%; border-collapse:collapse;">
+    <thead>
+      <tr>
+        <th style="text-align:left; padding:0.85rem 1rem;">Status</th>
+        <th style="text-align:left; padding:0.85rem 1rem;">Applications</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in stats.status_rows %}
+        <tr>
+          <td style="padding:0.85rem 1rem; border-top:1px solid #e5e7eb;">{{ row.label }}</td>
+          <td style="padding:0.85rem 1rem; border-top:1px solid #e5e7eb;">{{ row.application_count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p style="margin-top:1rem;">
+  <a class="btn btn-outline" href="{{ url_for('opportunity.listing_manager') }}">Back to listings</a>
+</p>
+{% endblock %}

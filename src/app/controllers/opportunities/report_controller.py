@@ -1,12 +1,13 @@
 from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    session, url_for)
 
-from ..models.employer_profile import EmployerProfile
-from ..models.opportunity import Opportunity
-from ..models.report import REASON_LABELS, REASONS, Report
-from ..services.auth_service import login_required
-from ..utils.constants import REPORT_DESC_MAX, REPORT_DESC_MIN
-from ..utils.validators import validate_report
+from ...models.report import REASON_LABELS, REASONS
+from ...repositories.employer_profile_repository import EmployerProfileRepository
+from ...repositories.opportunity_repository import OpportunityRepository
+from ...repositories.report_repository import ReportRepository
+from ...services.auth_service import login_required
+from ...utils.constants import REPORT_DESC_MAX, REPORT_DESC_MIN
+from ...utils.validators import validate_report
 
 report_bp = Blueprint("report", __name__)
 
@@ -16,7 +17,7 @@ def _is_listing_owner(user_id, opp, organization):
     if owner_user_id is not None:
         return owner_user_id == user_id
     if session.get("role") == "employer":
-        profile = EmployerProfile.find_by_user_id(user_id)
+        profile = EmployerProfileRepository().get_by_user_id(user_id)
         return profile is not None and profile.employer_profile_id == opp.employer_profile_id
     return False
 
@@ -38,7 +39,7 @@ def _render_report_form(opp, organization, form=None, errors=None, status_code=2
 @report_bp.route("/opportunities/<int:opportunity_id>/report", methods=["GET", "POST"])
 @login_required
 def report_form(opportunity_id):
-    bundle = Opportunity.find_public(opportunity_id)
+    bundle = OpportunityRepository().find_public(opportunity_id)
     if bundle is None:
         abort(404)
 
@@ -50,7 +51,7 @@ def report_form(opportunity_id):
         flash("You cannot report your own listing.", "error")
         return redirect(url_for("search.detail", opp_id=opportunity_id))
 
-    if Report.has_open_report(user_id, opportunity_id):
+    if ReportRepository().has_open_report(user_id, opportunity_id):
         flash("You already have an open report for this listing.", "error")
         return redirect(url_for("search.detail", opp_id=opportunity_id))
 
@@ -68,7 +69,7 @@ def report_form(opportunity_id):
             opp, organization, form=cleaned, errors=errors, status_code=400
         )
 
-    Report.create(
+    ReportRepository().create(
         reporter_user_id=user_id,
         opportunity_id=opportunity_id,
         reason=cleaned["reason"],

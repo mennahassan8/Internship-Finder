@@ -35,6 +35,7 @@
           {% if session.get('role') == 'student' %}
             <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
             {% if has_endpoint('search.index') %}<a href="{{ url_for('search.index') }}">Explore</a>{% elif has_endpoint('application.browse_open') %}<a href="{{ url_for('application.browse_open') }}">Explore</a>{% endif %}
+            {% if has_endpoint('recommendation.index') %}<a href="{{ url_for('recommendation.index') }}">Recommended</a>{% endif %}
             {% if has_endpoint('application.history') %}<a href="{{ url_for('application.history') }}">Applications</a>{% endif %}
             {% if has_endpoint('cv.upload_cv') %}<a href="{{ url_for('cv.upload_cv') }}">My CV</a>{% endif %}
             <a href="{{ url_for('student.show_profile') }}">Profile</a>
@@ -45,6 +46,7 @@
             <a href="{{ url_for('moderation.queue') }}">Reports</a>
           {% else %}
             <a href="{{ url_for('main.home') }}">Home</a>
+            {% if session.get('role') == 'employer' and has_endpoint('employer_profile.dashboard') %}<a href="{{ url_for('employer_profile.dashboard') }}">Dashboard</a>{% endif %}
             {% if session.get('role') == 'employer' and has_endpoint('employer_profile.show_profile') %}<a href="{{ url_for('employer_profile.show_profile') }}">Organization</a>{% endif %}
             {% if session.get('role') == 'employer' and has_endpoint('opportunity.listing_manager') %}<a href="{{ url_for('opportunity.listing_manager') }}">My listings</a>{% endif %}
           {% endif %}

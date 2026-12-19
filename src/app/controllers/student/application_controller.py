@@ -1,11 +1,11 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ..models.application import Application, DuplicateApplicationError
-from ..models.cv import CV
-from ..models.opportunity import Opportunity
-from ..models.student_profile import StudentProfile
-from ..services.auth_service import current_user, role_required
+from ...models.application import Application, DuplicateApplicationError
+from ...models.cv import CV
+from ...models.opportunity import Opportunity
+from ...models.student_profile import StudentProfile
+from ...services.auth_service import current_user, role_required
 
 application_bp = Blueprint("application", __name__)
 

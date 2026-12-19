@@ -1,7 +1,7 @@
 from flask import Blueprint, abort, flash, redirect, render_template, session, url_for
 
-from ..models.notification import Notification
-from ..services.auth_service import login_required
+from ...models.notification import Notification
+from ...services.auth_service import login_required
 
 notification_bp = Blueprint("notification", __name__, url_prefix="/notifications")
 

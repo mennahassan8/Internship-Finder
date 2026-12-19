@@ -1,10 +1,10 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from ..models.employer_profile import EmployerProfile
-from ..models.moderation_action import ACTION_LABELS, ModerationAction
-from ..services.auth_service import role_required
-from ..services.notification_service import notify
-from ..utils.validators import validate_admin_note
+from ...models.employer_profile import EmployerProfile
+from ...models.moderation_action import ACTION_LABELS, ModerationAction
+from ...services.auth_service import role_required
+from ...services.notification_service import notify
+from ...utils.validators import validate_admin_note
 
 employer_approval_bp = Blueprint("employer_approval", __name__, url_prefix="/admin/employers")
 
