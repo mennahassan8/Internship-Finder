@@ -43,7 +43,7 @@ Password for all: `Password123`
 |---|---|
 | `Dockerfile` | Builds the app image from `python:3.11-slim`, installs `requirements.txt` and gunicorn, runs `gunicorn run:app` on port 5000 |
 | `docker-compose.yml` | Starts `db` (MySQL 8.0) and `web`. `web` waits until the database is healthy |
-| `src/database/*.sql` | Mounted into MySQL's init folder in order: schema, seed, employer seed, CV and application seed |
+| `src/database/schema.sql`, `seed.sql` | Mounted into MySQL's init folder in order: first the schema, then all demo data |
 | `.dockerignore` | Keeps `venv`, `.env`, tests and docs out of the image |
 
 The database password comes from `DB_PASSWORD` in your `.env` if it exists, otherwise
