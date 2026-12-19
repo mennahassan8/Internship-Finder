@@ -60,3 +60,14 @@ def test_writes_go_to_the_test_database_only(mysql_client):
 
 def test_keyword_search_works_on_a_fresh_test_database(mysql_client):
     assert mysql_client.get("/opportunities?q=python").status_code == 200
+
+
+def test_one_real_connection_per_request(mysql_client):
+    from app.db import DatabaseManager
+
+    manager = DatabaseManager.instance()
+    before = manager.stats
+    assert mysql_client.get("/opportunities?q=python").status_code == 200
+    after = manager.stats
+    assert after["opened"] - before["opened"] == 1
+    assert after["closed"] - before["closed"] == 1

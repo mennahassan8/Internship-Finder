@@ -2,7 +2,7 @@ import pymysql
 from flask import Flask, render_template, session
 
 from .config import get_config
-from .db import close_db
+from .db import DatabaseManager
 from .models.notification import Notification
 from .services.auth_service import check_csrf, csrf_token, load_current_user
 from .utils import constants as validation_constants
@@ -15,7 +15,7 @@ def create_app(config_name=None):
     app = Flask(__name__, template_folder="views")
     app.config.from_object(config_class)
     app.config["CONFIG_NAME"] = config_class.__name__
-    app.teardown_appcontext(close_db)
+    DatabaseManager.instance().init_app(app)
 
     from .controllers import register_blueprints
 
