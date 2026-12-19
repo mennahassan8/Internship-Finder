@@ -61,7 +61,7 @@
   </div>
 </form>
 
-<p class="search-count">{{ opportunities|length }} opportunities</p>
+<p class="search-count">{{ opportunities|length }} {{ 'opportunity' if opportunities|length == 1 else 'opportunities' }}</p>
 
 {% if opportunities %}
   <ul class="search-results">

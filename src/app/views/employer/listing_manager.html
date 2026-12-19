@@ -82,7 +82,7 @@
               <form method="post" class="inline-form"
                     action="{{ url_for('opportunity.publish_listing', opportunity_id=listing.opportunity_id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm" type="submit">Publish</button>
+                <button class="btn btn-sm" type="submit"{% if not profile.is_approved() %} disabled title="Publishing unlocks after an administrator approves your organization"{% endif %}>Publish</button>
               </form>
               <form method="post" class="inline-form"
                     action="{{ url_for('opportunity.archive_listing', opportunity_id=listing.opportunity_id) }}">
