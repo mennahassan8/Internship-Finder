@@ -3,7 +3,7 @@ from flask import Flask, render_template, session
 
 from .config import get_config
 from .db import DatabaseManager
-from .models.notification import Notification
+from .repositories.notification_repository import NotificationRepository
 from .services.auth_service import check_csrf, csrf_token, load_current_user
 from .utils import constants as validation_constants
 from .utils.validators import graduation_year_range
@@ -56,7 +56,7 @@ def create_app(config_name=None):
             if not user_id:
                 return 0
             try:
-                return Notification.unread_count(user_id)
+                return NotificationRepository().unread_count(user_id)
             except pymysql.MySQLError:
                 return 0
 

@@ -23,9 +23,9 @@ def load_current_user():
     user_id = session.get("user_id")
     if user_id is None:
         return
-    from ..models.user import User
+    from ..repositories.user_repository import UserRepository
 
-    user = User.find_by_id(user_id)
+    user = UserRepository().get_by_id(user_id)
     if user is None or user.is_suspended():
         session.clear()
         g.session_ended = True

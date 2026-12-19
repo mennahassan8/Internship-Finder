@@ -6,11 +6,14 @@ from .application_status_history_repository import ApplicationStatusHistoryRepos
 from .cv_repository import CVRepository
 from .employer_profile_repository import EmployerProfileRepository
 from .interview_repository import InterviewRepository
+from .notification_repository import NotificationRepository
 from .moderation_action_repository import ModerationActionRepository
 from .opportunity_repository import OpportunityRepository
 from .opportunity_search_repository import OpportunitySearchRepository
 from .report_repository import ReportRepository
 from .saved_opportunity_repository import SavedOpportunityRepository
+from .student_profile_repository import StudentProfileRepository
+from .user_repository import UserRepository
 
 __all__ = [
     "BaseRepository",
@@ -19,9 +22,12 @@ __all__ = [
     "CVRepository",
     "EmployerProfileRepository",
     "InterviewRepository",
+    "NotificationRepository",
     "ModerationActionRepository",
     "OpportunityRepository",
     "OpportunitySearchRepository",
     "ReportRepository",
     "SavedOpportunityRepository",
+    "StudentProfileRepository",
+    "UserRepository",
 ]

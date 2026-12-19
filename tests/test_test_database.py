@@ -71,3 +71,32 @@ def test_one_real_connection_per_request(mysql_client):
     after = manager.stats
     assert after["opened"] - before["opened"] == 1
     assert after["closed"] - before["closed"] == 1
+
+
+def test_repositories_against_real_mysql(mysql_client):
+    from werkzeug.security import check_password_hash
+
+    from app.repositories import NotificationRepository, StudentProfileRepository, UserRepository
+
+    with mysql_client.application.app_context():
+        users, profiles, notes = UserRepository(), StudentProfileRepository(), NotificationRepository()
+        user_id = users.create("Repo Check", "repo.check@example.com", "StrongPass123!", "student")
+        assert users.find_by_email("REPO.CHECK@example.com").user_id == user_id
+        users.update_password(user_id, "NewStrong456!")
+        assert check_password_hash(users.get_by_id(user_id).password_hash, "NewStrong456!")
+        assert users.set_status(user_id, "suspended") == 1
+        assert users.get_by_id(user_id).is_suspended()
+
+        profile = profiles.get_or_create(user_id)
+        profile.university = "Zewail City"
+        profiles.update(profile)
+        assert profiles.get_by_user_id(user_id).university == "Zewail City"
+
+        first = notes.create(user_id, "application_status", "First")
+        notes.create(user_id, "interview_scheduled", "Second")
+        assert notes.unread_count(user_id) == 2
+        notes.mark_read(first, user_id)
+        assert notes.unread_count(user_id) == 1
+        assert notes.find_for_user(first, user_id + 999) is None
+        assert notes.mark_all_read(user_id) == 1
+        assert [n.is_unread() for n in notes.list_for_user(user_id)] == [False, False]

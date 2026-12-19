@@ -3,9 +3,10 @@ from datetime import datetime
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from ...models.student_profile import StudentProfile
-from ...models.user import User
 from ...repositories.application_repository import ApplicationRepository
 from ...repositories.cv_repository import CVRepository
+from ...repositories.student_profile_repository import StudentProfileRepository
+from ...repositories.user_repository import UserRepository
 from ...services.auth_service import role_required
 
 student_bp = Blueprint("student", __name__, url_prefix="/student")
@@ -26,7 +27,7 @@ def _greeting():
 @student_bp.route("/dashboard")
 @role_required("student")
 def dashboard():
-    profile = StudentProfile.get_or_create(session["user_id"])
+    profile = StudentProfileRepository().get_or_create(session["user_id"])
     strength, strength_hint = profile.strength(session.get("full_name"))
     first_name = (session.get("full_name") or "").split(" ")[0]
 
@@ -46,7 +47,7 @@ def dashboard():
 @student_bp.route("/profile", methods=["GET"])
 @role_required("student")
 def show_profile():
-    profile = StudentProfile.get_or_create(session["user_id"])
+    profile = StudentProfileRepository().get_or_create(session["user_id"])
     active_cv = CVRepository().get_active(profile.student_profile_id)
     form = {
         "full_name": session.get("full_name", ""),
@@ -69,7 +70,7 @@ def show_profile():
 @student_bp.route("/profile", methods=["POST"])
 @role_required("student")
 def save_profile():
-    profile = StudentProfile.get_or_create(session["user_id"])
+    profile = StudentProfileRepository().get_or_create(session["user_id"])
     active_cv = CVRepository().get_active(profile.student_profile_id)
     cleaned, errors = StudentProfile.clean(request.form)
     if errors:
@@ -89,10 +90,10 @@ def save_profile():
     profile.skills = cleaned["skills"] or None
     profile.interests = cleaned["interests"] or None
     profile.experience_summary = cleaned["experience_summary"] or None
-    profile.save()
+    StudentProfileRepository().update(profile)
 
     if cleaned["full_name"] != session.get("full_name"):
-        User.update_full_name(session["user_id"], cleaned["full_name"])
+        UserRepository().update_full_name(session["user_id"], cleaned["full_name"])
         session["full_name"] = cleaned["full_name"]
 
     flash("Your profile was saved.", "success")
