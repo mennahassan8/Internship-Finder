@@ -190,6 +190,7 @@ a:hover { text-decoration: underline; }
 .badge-submitted, .badge-under_review { background: #fdf0c8; color: #8a5a00; }
 .badge-shortlisted, .badge-accepted { background: #d8f3e6; color: #11734b; }
 .badge-rejected { background: #fde2e4; color: #b4232f; }
+.badge-withdrawn { background: #e8eaf0; color: #525866; }
 
 .empty-state {
   text-align: center; padding: 22px 12px; border: 1px dashed #cbd5e1; border-radius: 12px; background: var(--bg);

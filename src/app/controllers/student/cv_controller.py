@@ -5,6 +5,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect,
 
 from ...models.cv import CV
 from ...models.student_profile import StudentProfile
+from ...repositories.cv_repository import CVRepository
 from ...services.auth_service import is_safe_next, login_required, role_required
 
 cv_bp = Blueprint("cv", __name__, url_prefix="/student/cv")
@@ -19,7 +20,8 @@ def _redirect_target(default_endpoint="cv.upload_cv"):
 
 def _save_or_replace_cv(is_replace=False):
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
+    cv_repository = CVRepository()
+    active_cv = cv_repository.get_active(profile.student_profile_id)
     file_storage = request.files.get("cv_file")
 
     is_valid, error, file_bytes, safe_name = CV.validate(
@@ -37,10 +39,10 @@ def _save_or_replace_cv(is_replace=False):
 
     upload_root = current_app.config["UPLOAD_FOLDER"]
     if is_replace and active_cv is not None:
-        CV.replace(profile.student_profile_id, safe_name, file_bytes, upload_root)
+        cv_repository.replace(profile.student_profile_id, safe_name, file_bytes, upload_root)
         flash("Your CV was replaced.", "success")
     else:
-        CV.store(profile.student_profile_id, safe_name, file_bytes, upload_root)
+        cv_repository.store(profile.student_profile_id, safe_name, file_bytes, upload_root)
         flash("Your CV was uploaded.", "success")
 
     return _redirect_target()
@@ -53,7 +55,7 @@ def upload_cv():
         return _save_or_replace_cv(is_replace=False)
 
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
+    active_cv = CVRepository().get_active(profile.student_profile_id)
     return render_template(
         "cv/manage.html",
         profile=profile,
@@ -72,7 +74,7 @@ def replace_cv():
 @role_required("student")
 def remove_cv():
     profile = StudentProfile.get_or_create(session["user_id"])
-    removed = CV.remove_active(profile.student_profile_id)
+    removed = CVRepository().remove_active(profile.student_profile_id)
     if removed:
         flash(
             "Your active CV was removed. Previously submitted applications keep their CV.",
@@ -86,7 +88,8 @@ def remove_cv():
 @cv_bp.route("/<int:cv_id>/download", methods=["GET"])
 @login_required
 def download_cv(cv_id):
-    cv = CV.find_by_id(cv_id)
+    cv_repository = CVRepository()
+    cv = cv_repository.get_by_id(cv_id)
     if cv is None:
         abort(404)
 
@@ -96,7 +99,7 @@ def download_cv(cv_id):
         if cv.student_profile_id != profile.student_profile_id:
             abort(403)
     elif role == "employer":
-        if not CV.is_accessible_by_employer(cv_id, session["user_id"]):
+        if not cv_repository.is_accessible_by_employer(cv_id, session["user_id"]):
             abort(403)
     else:
         abort(403)

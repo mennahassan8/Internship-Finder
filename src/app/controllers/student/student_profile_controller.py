@@ -2,10 +2,10 @@ from datetime import datetime
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from ...models.application import Application
-from ...models.cv import CV
 from ...models.student_profile import StudentProfile
 from ...models.user import User
+from ...repositories.application_repository import ApplicationRepository
+from ...repositories.cv_repository import CVRepository
 from ...services.auth_service import role_required
 
 student_bp = Blueprint("student", __name__, url_prefix="/student")
@@ -30,7 +30,7 @@ def dashboard():
     strength, strength_hint = profile.strength(session.get("full_name"))
     first_name = (session.get("full_name") or "").split(" ")[0]
 
-    active_applications, recent_applications = Application.recent_for_dashboard(
+    active_applications, recent_applications = ApplicationRepository().recent_for_dashboard(
         profile.student_profile_id
     )
 
@@ -47,7 +47,7 @@ def dashboard():
 @role_required("student")
 def show_profile():
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
+    active_cv = CVRepository().get_active(profile.student_profile_id)
     form = {
         "full_name": session.get("full_name", ""),
         "university": profile.university or "",
@@ -70,7 +70,7 @@ def show_profile():
 @role_required("student")
 def save_profile():
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
+    active_cv = CVRepository().get_active(profile.student_profile_id)
     cleaned, errors = StudentProfile.clean(request.form)
     if errors:
         form = {field: request.form.get(field, "").strip() for field in PROFILE_FIELDS}

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, session
 
-from ...models.application import Application
 from ...models.student_profile import StudentProfile
+from ...repositories.application_repository import ApplicationRepository
 from ...repositories.opportunity_search_repository import OpportunitySearchRepository
 from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
 from ...services.auth_service import role_required
@@ -24,7 +24,9 @@ def index():
     strategy = get_recommendation_strategy(requested_strategy)
 
     open_opportunities = OpportunitySearchRepository.list_published()
-    applied_ids = Application.applied_opportunity_ids(profile.student_profile_id)
+    applied_ids = ApplicationRepository().applied_opportunity_ids(
+        profile.student_profile_id
+    )
     saved_map = SavedOpportunityRepository.saved_map(profile.student_profile_id)
 
     recommender = OpportunityRecommender(strategy)

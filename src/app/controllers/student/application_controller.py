@@ -1,10 +1,15 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ...models.application import Application, DuplicateApplicationError
-from ...models.cv import CV
+from ...models.application import (
+    Application,
+    ApplicationWithdrawalError,
+    DuplicateApplicationError,
+)
 from ...models.opportunity import Opportunity
 from ...models.student_profile import StudentProfile
+from ...repositories.application_repository import ApplicationRepository
+from ...repositories.cv_repository import CVRepository
 from ...services.auth_service import current_user, role_required
 
 application_bp = Blueprint("application", __name__)
@@ -42,8 +47,9 @@ def _handle_apply_submission(opportunity_id):
     opp = bundle["opportunity"]
     org = bundle["organization"]
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
-    existing = Application.find_by_student_and_opportunity(
+    active_cv = CVRepository().get_active(profile.student_profile_id)
+    application_repository = ApplicationRepository()
+    existing = application_repository.find_by_student_and_opportunity(
         profile.student_profile_id, opp.opportunity_id
     )
     user = current_user()
@@ -53,7 +59,8 @@ def _handle_apply_submission(opportunity_id):
     confirm_eligibility = request.form.get("confirm_eligibility") == "on"
 
     errors = Application.validate_submission(
-        opp, profile, active_cv, cover_message, confirm_eligibility, full_name
+        opp, profile, active_cv, cover_message, confirm_eligibility, full_name,
+        already_applied=existing is not None,
     )
     if errors:
         flash(next(iter(errors.values())), "error")
@@ -67,7 +74,7 @@ def _handle_apply_submission(opportunity_id):
         return render_template("applications/apply.html", **ctx), 400
 
     try:
-        application_id = Application.create(
+        application_id = application_repository.create(
             student_profile_id=profile.student_profile_id,
             opportunity_id=opp.opportunity_id,
             cv_id=active_cv.cv_id,
@@ -76,7 +83,7 @@ def _handle_apply_submission(opportunity_id):
         )
     except DuplicateApplicationError as exc:
         flash(str(exc), "error")
-        existing = Application.find_by_student_and_opportunity(
+        existing = application_repository.find_by_student_and_opportunity(
             profile.student_profile_id, opp.opportunity_id
         )
         ctx = _apply_context(
@@ -96,7 +103,7 @@ def _handle_apply_submission(opportunity_id):
 @role_required("student")
 def history():
     profile = StudentProfile.get_or_create(session["user_id"])
-    applications = Application.list_by_student(profile.student_profile_id)
+    applications = ApplicationRepository().list_by_student(profile.student_profile_id)
     return render_template("applications/history.html", applications=applications)
 
 
@@ -104,7 +111,9 @@ def history():
 @role_required("student")
 def detail(application_id):
     profile = StudentProfile.get_or_create(session["user_id"])
-    record = Application.find_detail_for_student(application_id, profile.student_profile_id)
+    record = ApplicationRepository().find_detail_for_student(
+        application_id, profile.student_profile_id
+    )
     if record is None:
         abort(404)
     return render_template("applications/detail.html", **record)
@@ -115,7 +124,9 @@ def detail(application_id):
 def browse_open():
     profile = StudentProfile.get_or_create(session["user_id"])
     listings = Opportunity.list_published()
-    applied_ids = Application.applied_opportunity_ids(profile.student_profile_id)
+    applied_ids = ApplicationRepository().applied_opportunity_ids(
+        profile.student_profile_id
+    )
     return render_template(
         "applications/browse.html",
         listings=listings,
@@ -136,8 +147,8 @@ def apply(opportunity_id):
     opp = bundle["opportunity"]
     org = bundle["organization"]
     profile = StudentProfile.get_or_create(session["user_id"])
-    active_cv = CV.get_active(profile.student_profile_id)
-    existing = Application.find_by_student_and_opportunity(
+    active_cv = CVRepository().get_active(profile.student_profile_id)
+    existing = ApplicationRepository().find_by_student_and_opportunity(
         profile.student_profile_id, opp.opportunity_id
     )
     ctx = _apply_context(opp, org, profile, active_cv, existing=existing)
@@ -151,3 +162,24 @@ def submit_application():
     if not opportunity_id:
         abort(400)
     return _handle_apply_submission(opportunity_id)
+
+
+@application_bp.route(
+    "/student/applications/<int:application_id>/withdraw", methods=["POST"]
+)
+@role_required("student")
+def withdraw(application_id):
+    profile = StudentProfile.get_or_create(session["user_id"])
+    try:
+        withdrawn = ApplicationRepository().withdraw(
+            application_id, profile.student_profile_id, session["user_id"]
+        )
+    except ApplicationWithdrawalError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("application.detail", application_id=application_id))
+
+    if not withdrawn:
+        abort(404)
+
+    flash("Your application was withdrawn.", "success")
+    return redirect(url_for("application.detail", application_id=application_id))

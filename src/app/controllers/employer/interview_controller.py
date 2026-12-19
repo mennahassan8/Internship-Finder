@@ -1,9 +1,15 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ...models.application import Application
 from ...models.employer_profile import EmployerProfile
-from ...models.interview import MODE_LABELS, MODES, Interview
+from ...models.interview import (
+    MODE_LABELS,
+    MODES,
+    Interview,
+    InterviewStateError,
+)
+from ...repositories.application_repository import ApplicationRepository
+from ...repositories.interview_repository import InterviewRepository
 from ...services.auth_service import role_required
 from ...services.notification_service import notify
 
@@ -48,7 +54,9 @@ def schedule(application_id):
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    record = Application.find_detail_for_employer(application_id, profile.employer_profile_id)
+    record = ApplicationRepository().find_detail_for_employer(
+        application_id, profile.employer_profile_id
+    )
     if record is None:
         abort(404)
 
@@ -85,12 +93,19 @@ def schedule(application_id):
         return _render_form(record, mode_action="schedule", form=form,
                             errors=errors, status_code=400)
 
-    Interview.schedule(
-        application_id=application.application_id,
-        scheduled_at=parsed_dt,
-        mode=form["mode"],
-        meeting_details=clean_details,
-    )
+    try:
+        InterviewRepository().schedule(
+            application_id=application.application_id,
+            scheduled_at=parsed_dt,
+            mode=form["mode"],
+            meeting_details=clean_details,
+        )
+    except InterviewStateError as exc:
+        flash(str(exc), "error")
+        return _render_form(
+            record, mode_action="schedule", form=form,
+            errors={"general": str(exc)}, status_code=400,
+        )
 
     student_user_id = record.get("student_user_id")
     if student_user_id:
@@ -114,11 +129,11 @@ def reschedule(interview_id):
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    interview = Interview.find_by_id(interview_id)
+    interview = InterviewRepository().get_by_id(interview_id)
     if interview is None:
         abort(404)
 
-    record = Application.find_detail_for_employer(
+    record = ApplicationRepository().find_detail_for_employer(
         interview.application_id, profile.employer_profile_id
     )
     if record is None:
@@ -147,12 +162,19 @@ def reschedule(interview_id):
         return _render_form(record, mode_action="reschedule", interview=interview,
                             form=form, errors=errors, status_code=400)
 
-    Interview.reschedule(
-        interview_id=interview.interview_id,
-        new_scheduled_at=parsed_dt,
-        mode=form["mode"],
-        meeting_details=clean_details,
-    )
+    try:
+        InterviewRepository().reschedule(
+            interview_id=interview.interview_id,
+            new_scheduled_at=parsed_dt,
+            mode=form["mode"],
+            meeting_details=clean_details,
+        )
+    except InterviewStateError as exc:
+        flash(str(exc), "error")
+        return _render_form(
+            record, mode_action="reschedule", interview=interview,
+            form=form, errors={"general": str(exc)}, status_code=400,
+        )
 
     student_user_id = record.get("student_user_id")
     if student_user_id:
@@ -178,11 +200,11 @@ def cancel(interview_id):
     if profile is None:
         return redirect(url_for("employer_profile.show_profile"))
 
-    interview = Interview.find_by_id(interview_id)
+    interview = InterviewRepository().get_by_id(interview_id)
     if interview is None:
         abort(404)
 
-    record = Application.find_detail_for_employer(
+    record = ApplicationRepository().find_detail_for_employer(
         interview.application_id, profile.employer_profile_id
     )
     if record is None:
@@ -195,7 +217,14 @@ def cancel(interview_id):
                     application_id=interview.application_id)
         )
 
-    Interview.cancel(interview.interview_id)
+    try:
+        InterviewRepository().cancel(interview.interview_id)
+    except InterviewStateError as exc:
+        flash(str(exc), "error")
+        return redirect(
+            url_for("applicant_review.applicant_detail",
+                    application_id=interview.application_id)
+        )
 
     student_user_id = record.get("student_user_id")
     if student_user_id:

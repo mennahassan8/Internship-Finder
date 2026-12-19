@@ -3,8 +3,6 @@ from datetime import datetime
 
 from werkzeug.utils import secure_filename
 
-from ..db import get_db
-
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB (5,242,880 bytes)
 ALLOWED_MIME_TYPES = {
     "",
@@ -107,99 +105,42 @@ class CV:
 
         return True, None, data, _safe_display_name(raw_name)
 
+    # TODO(bonus): remove these zero-SQL compatibility shims after callers
+    # and tests have migrated to CVRepository.
     @staticmethod
     def get_active(student_profile_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM cvs "
-                "WHERE student_profile_id = %s AND is_active = TRUE "
-                "ORDER BY uploaded_at DESC, cv_id DESC LIMIT 1",
-                (student_profile_id,),
-            )
-            row = cur.fetchone()
-        return CV(**row) if row else None
+        from ..repositories.cv_repository import CVRepository
+
+        return CVRepository().get_active(student_profile_id)
 
     @staticmethod
     def find_by_id(cv_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM cvs WHERE cv_id = %s", (cv_id,))
-            row = cur.fetchone()
-        return CV(**row) if row else None
+        from ..repositories.cv_repository import CVRepository
+
+        return CVRepository().get_by_id(cv_id)
 
     @staticmethod
     def store(student_profile_id, file_name, file_bytes, upload_root):
-        """Store PDF on disk outside static/ and insert active CV metadata."""
-        db = get_db()
-        written_path = None
-        try:
-            with db.cursor() as cur:
-                cur.execute(
-                    "UPDATE cvs SET is_active = FALSE "
-                    "WHERE student_profile_id = %s AND is_active = TRUE",
-                    (student_profile_id,),
-                )
-                cur.execute(
-                    "INSERT INTO cvs (student_profile_id, file_name, file_type, "
-                    "file_size_bytes, storage_reference, is_active) "
-                    "VALUES (%s, %s, 'pdf', %s, '', TRUE)",
-                    (student_profile_id, file_name, len(file_bytes)),
-                )
-                cv_id = cur.lastrowid
-                rel_ref = f"cv/{student_profile_id}/{cv_id}.pdf"
-                cur.execute(
-                    "UPDATE cvs SET storage_reference = %s WHERE cv_id = %s",
-                    (rel_ref, cv_id),
-                )
+        from ..repositories.cv_repository import CVRepository
 
-            target_dir = os.path.join(os.path.abspath(upload_root), "cv", str(student_profile_id))
-            os.makedirs(target_dir, exist_ok=True)
-            written_path = os.path.join(target_dir, f"{cv_id}.pdf")
-            with open(written_path, "wb") as fh:
-                fh.write(file_bytes)
-
-            db.commit()
-        except Exception:
-            db.rollback()
-            if written_path and os.path.exists(written_path):
-                try:
-                    os.remove(written_path)
-                except OSError:
-                    pass
-            raise
-
-        return CV.find_by_id(cv_id)
+        return CVRepository().store(student_profile_id, file_name, file_bytes, upload_root)
 
     @staticmethod
     def replace(student_profile_id, file_name, file_bytes, upload_root):
-        """Replace the active CV while keeping earlier rows for past applications."""
-        return CV.store(student_profile_id, file_name, file_bytes, upload_root)
+        from ..repositories.cv_repository import CVRepository
+
+        return CVRepository().replace(
+            student_profile_id, file_name, file_bytes, upload_root
+        )
 
     @staticmethod
     def remove_active(student_profile_id):
-        """Deactivate the student's active CV without breaking submitted applications."""
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE cvs SET is_active = FALSE "
-                "WHERE student_profile_id = %s AND is_active = TRUE",
-                (student_profile_id,),
-            )
-            affected = cur.rowcount
-        db.commit()
-        return affected > 0
+        from ..repositories.cv_repository import CVRepository
+
+        return CVRepository().remove_active(student_profile_id)
 
     @staticmethod
     def is_accessible_by_employer(cv_id, employer_user_id):
-        """True only if the employer owns an opportunity with an application using cv_id."""
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT 1 FROM applications a "
-                "JOIN opportunities o ON o.opportunity_id = a.opportunity_id "
-                "JOIN employer_profiles ep ON ep.employer_profile_id = o.employer_profile_id "
-                "WHERE a.cv_id = %s AND ep.user_id = %s LIMIT 1",
-                (cv_id, employer_user_id),
-            )
-            return cur.fetchone() is not None
+        from ..repositories.cv_repository import CVRepository
+
+        return CVRepository().is_accessible_by_employer(cv_id, employer_user_id)
