@@ -1,58 +1,27 @@
-# Design v2 — Menna contribution draft
+# Design v2 Addition — Application Withdrawal (Menna)
 
-> Working scaffold for Menna's additional sequence diagram only. The team must
-> align component names and behavior with the implemented bonus architecture,
-> then redraw/format the figure for the final Design v2 document. This file is
-> not the complete Design v2 deliverable.
+**Project:** Internship & Career Portal (ICP) — CSAI 203, Team 05
 
-## Figure draft — Withdraw an application (FR-31)
+**Author:** Menna
+**Baseline:** Extends the Design Document v1 (`../CSAI203_Design_Team05_202400939.pdf`) with the application-withdrawal design for FR-31 / UC-37.
 
-The sequence reflects the implemented withdrawal flow. Controllers call
-repositories, and repositories share the request's database connection so the
-status update, history entry, and employer notification are atomic.
+---
 
-```plantuml
-@startuml
-actor Student
-participant "Application Blueprint" as Blueprint
-participant "Withdraw Controller" as Controller
-participant "Role / CSRF Checks" as Auth
-participant "ApplicationRepository" as Repository
-database "MySQL" as DB
+## Figure 6 — Student Application Withdrawal
 
-Student -> Blueprint: POST withdraw(application_id)
-Blueprint -> Auth: verify student session
-Auth --> Blueprint: authenticated student identity
-Blueprint -> Repository: withdraw(application_id, student_profile_id, user_id)
-Repository -> DB: begin transaction
-Repository -> DB: select owned application for update
-DB --> Repository: application and current status
+![Figure 6: Student Application Withdrawal](../diagrams/uc_diagram_6_application_withdrawal.svg)
 
-alt application missing or not owned
-    Repository -> DB: rollback
-    Repository --> Blueprint: not found
-    Blueprint --> Student: show not-found response
-else status is not withdrawable
-    Repository -> DB: rollback
-    Repository --> Blueprint: withdrawal not allowed
-    Blueprint --> Student: show conflict / validation response
-else scheduled interview exists
-    Repository -> DB: rollback
-    Repository --> Blueprint: interview conflict
-    Blueprint --> Student: show conflict response
-else eligible application
-    Repository -> DB: update status to withdrawn
-    Repository -> DB: insert status-history row
-    Repository -> DB: insert employer notification
-    Repository -> DB: commit
-    Repository --> Blueprint: success
-    Blueprint --> Student: show confirmation
-end
-@enduml
-```
+*Caption:* The Student initiates `UC-37`. The system verifies application ownership and withdrawal eligibility, records the status-history entry, and creates an in-app notification for the Employer. Withdrawal is blocked if an interview is scheduled.
 
-## Notes before combining into Design v2
+## Use Case Description — UC-37 Withdraw Application
 
-- The application POST is protected by the app's global CSRF check.
-- Use the course's required sequence-diagram description template when adding
-  the figure to Design v2.
+| Use Case ID | Use Case Name | Description | Actors | Preconditions | Postconditions | Main Flow |
+|---|---|---|---|---|---|---|
+| **UC-37** | Withdraw Application | A student withdraws an eligible application. The system enforces ownership and withdrawal rules, records the status transition, and notifies the employer. [FR-31] | Student; Employer (receives an in-app notification) | Student is signed in. The application belongs to the student, has status `submitted`, `under_review`, or `shortlisted`, and has no scheduled interview when processed. | **Success:** status becomes `withdrawn`; status history and employer notification are saved; the application and attached CV reference remain. **Failure:** no partial status, history, or notification changes are persisted. | 1. The student opens application details, selects **Withdraw application**, and confirms.<br>2. The system validates the POST request, verifies the student role, and resolves the student's profile.<br>3. The system locks the application and verifies both profile ownership and signed-in user identity.<br>4. The system checks the status and confirms no interview is scheduled.<br>5. The system updates the status, records history, and creates the employer notification in one transaction.<br>6. The system commits and displays a success confirmation.<br>**Alternative flows:** Missing or non-owned application: return `404`. Non-withdrawable status or scheduled interview: roll back and show an explanation. Persistence failure: roll back and report no success. |
+
+## Transaction and Concurrency Behavior
+
+- The application row is locked before checking eligibility. The application ID, student profile ID, and signed-in user ID must all match.
+- Interview scheduling, rescheduling, and cancellation also lock the associated application row. This serializes those mutations with withdrawal, preventing an interview from being scheduled concurrently after the withdrawal check.
+- A scheduled interview, terminal application status, ownership failure, or database error prevents a partial update. The status, history, and notification either commit together or roll back together.
+- The employer receives an in-app notification; this flow does not send email.

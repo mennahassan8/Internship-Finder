@@ -1,66 +1,45 @@
-# SRS v2 — Menna contribution draft
+# SRS v2 Additions — Application Withdrawal (Menna)
 
-> Working notes only, not a submission-ready section. Rewrite in your own words,
-> confirm the open decisions with the team, and format the final use-case
-> description using the course's IEEE template.
+**Project:** Internship & Career Portal (ICP) — CSAI 203, Team 05
 
-## Scope and traceability
+**Author:** Menna
+**Baseline:** Extends SRS v1 (`../CSAI203_SRS_Team05_202400939 (1).pdf`, Figures 1–3 and `UC-01`–`UC-31`) and the SRS v2 additions in `../SRS_v2_Use_Cases_Nehal.md` (`UC-32`–`UC-36`). This section follows the same functional-requirement and IEEE use-case-description format.
 
-- **New requirement:** FR-31 — Withdraw Application
-- **Owner:** Menna
-- **SRS sections:** 3.1 Functional Requirements; 3.2.2 Use Case Descriptions
-- **Related existing behavior:** FR-19 application submission; FR-20 application
-  history and timeline; FR-22 application status updates.
-- **Proposed use case ID:** UC-31
+---
 
-## FR-31 drafting notes
+## 3.1 Functional Requirements (v2 Addition)
 
-Use these points to write the requirement in the team's SRS style:
+| ID | Requirement | Actor | Detailed description and scenarios |
+|---|---|---|---|
+| **FR-31** | **Withdraw Application** | Student | An authenticated student may withdraw an application belonging to their profile while its status is `submitted`, `under_review`, or `shortlisted`, provided that no interview is currently scheduled for the application. The system changes the status to `withdrawn`, records the status transition in application history, and creates an in-app notification for the employer. The application, its history, and its attached CV reference are retained. The status change, history entry, and notification are committed in one database transaction. **Alternative flows:** a missing or non-owned application returns not found without revealing its details; a terminal status (`accepted`, `rejected`, or `withdrawn`) or scheduled interview prevents withdrawal and leaves the application unchanged; a persistence failure rolls back the transaction. |
 
-- The actor is an authenticated student.
-- A student may request withdrawal only for an application belonging to that
-  student's profile.
-- A successful withdrawal changes the application's status to `withdrawn` and
-  adds a corresponding status-history entry.
-- The status change and history entry must be persisted atomically.
-- A request for another student's application must not disclose or modify that
-  application.
-- Repeated withdrawal requests and requests for applications in non-withdrawable
-  states must leave the record unchanged and show an appropriate response.
-- **Proposed withdrawable states:** `submitted`, `under_review`, `shortlisted`.
-- **Proposed non-withdrawable states:** `accepted`, `rejected`, `withdrawn`.
-- **Confirmed behavior:** withdrawal is blocked while an interview is scheduled;
-  the employer receives an in-app notification after a successful withdrawal.
-- **Route:** `POST /student/applications/<application_id>/withdraw`. A missing
-  application or one not owned by the student returns not found; a state or
-  scheduled-interview conflict is shown on the application detail page.
-- Preserve the existing application and its CV reference; withdrawal should not
-  delete the application or its history.
+---
 
-## UC-31 — IEEE use-case description working outline
+## 3.2.1 Use Case Diagrams (v2 Addition)
 
-Fill in and rewrite these fields to match the lecture-slide template and final
-implementation.
+SRS v1 defines `UC-01`–`UC-31`; the existing SRS v2 addition defines `UC-32`–`UC-36`. Figure 6 adds the student withdrawal flow and its included ownership/eligibility check, history recording, and employer notification.
 
-| Field | Draft notes to complete |
-|---|---|
-| Use case name | Withdraw Application |
-| Use case ID | UC-31 |
-| Primary actor | Student |
-| Supporting actors | Employer (receives an in-app notification) |
-| Goal | Record the student's decision to withdraw an eligible application. |
-| Preconditions | Student is authenticated; the application exists and belongs to the student's profile; its status is withdrawable; no interview is scheduled. |
-| Trigger | Student chooses the withdrawal action from an application page and confirms it. |
-| Main success flow | 1. Student requests withdrawal. 2. System checks authentication, ownership, status, and scheduled interviews. 3. System records `withdrawn`, appends the status-history entry, and notifies the employer in one transaction. 4. System confirms the result. |
-| Alternative flows | Application is missing/not owned; status is not withdrawable; an interview is scheduled; persistence fails. The application remains unchanged and the student sees an appropriate response. |
-| Postconditions | Success: status and history are both saved. Failure: neither is changed. |
-| Special requirements | Student-role authorization, CSRF protection for the POST request, and transaction consistency. |
+### Figure 6 — Student Application Withdrawal
 
-## Acceptance scenarios to map to tests
+![Figure 6: Student Application Withdrawal](../diagrams/uc_diagram_6_application_withdrawal.svg)
 
-1. Owner withdraws an eligible application: status becomes `withdrawn` and one
-   history entry is added.
-2. A different student cannot withdraw the application; no data changes.
-3. An accepted, rejected, or already withdrawn application cannot be withdrawn
-   again; no additional history entry is added.
-4. If persistence fails, status and history remain consistent.
+*Caption:* Figure 6 shows the Student initiating `UC-37`. The system verifies that the application belongs to the student and can be withdrawn, records the status-history entry, and notifies the Employer after a successful withdrawal. An application with a scheduled interview is not eligible.
+
+```mermaid
+flowchart LR
+  Student((Student)) --> UC37([UC-37 Withdraw Application])
+  UC37 -.->|include| Check([Verify ownership and withdrawal eligibility])
+  UC37 -.->|include| History([Record withdrawal in status history])
+  UC37 -.->|include| Notify([Create employer notification])
+  Employer((Employer)) --- Notify
+```
+
+---
+
+## 3.2.2 Use Case Descriptions (IEEE Template — v2 Addition)
+
+This use case supplements `UC-01`–`UC-36`. The existing use cases retain their definitions in SRS v1 and the SRS v2 additions.
+
+| Use Case ID | Use Case Name | Description | Actors | Preconditions | Postconditions | Main Flow |
+|---|---|---|---|---|---|---|
+| **UC-37** | Withdraw Application | A student withdraws an eligible application. The system enforces ownership and withdrawal rules, records the resulting status transition, and notifies the employer. [FR-31] | Student; Employer (receives an in-app notification) | Student is signed in. The application must belong to the student, be in a withdrawable status, and have no scheduled interview when the request is processed. | **Success:** application status is `withdrawn`; a status-history entry and employer notification are saved; the application and attached CV reference remain. **Failure:** no partial status, history, or notification changes are persisted. | 1. The student opens their application details, selects **Withdraw application**, and confirms the action.<br>2. The system validates the POST request, verifies the student role, and resolves the student's profile.<br>3. The system loads and locks the application, verifying both application ownership and the signed-in user's identity.<br>4. The system confirms the status is `submitted`, `under_review`, or `shortlisted`, and checks that no interview has status `scheduled`.<br>5. The system changes the status to `withdrawn`, adds the status-history entry, and creates an in-app notification for the employer using the same transaction.<br>6. The system commits and displays a success confirmation.<br>**Alternative flows:** At step 3, a missing or non-owned application returns `404`. At step 4, an ineligible status or scheduled interview rolls back and displays an explanation. If persistence fails at step 5, the transaction is rolled back and no success is reported. |
