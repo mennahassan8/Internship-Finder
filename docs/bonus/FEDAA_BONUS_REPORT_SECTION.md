@@ -8,7 +8,7 @@ We moved SQL out of models and controllers so each table has one owner for queri
 - Every query uses `%s` placeholders and a params tuple. Writes go through `_execute(..., commit=False)` when a service owns the transaction; the service then calls `commit()` once or `rollback()` once on failure.
 - `src/app/repositories/README.md` fixes the naming and return-type conventions: one `<entity>_repository.py` per table, `<Entity>Repository` classes, and no raw rows returned to controllers.
 - Our four repositories are `EmployerProfileRepository`, `OpportunityRepository`, `ReportRepository` and `ModerationActionRepository`. Controllers call these repositories directly for the moved storage paths; one legacy `listing.publish()` call remains in `opportunity_controller.py`.
-- `moderation_service` binds the three repositories to one connection and owns one transaction for hide-listing and dismiss-report. `ApplicationWithdrawalService` uses `ApplicationRepository` to lock the owned row, block scheduled-interview or terminal-state withdrawals, write history, notify, and commit once. `SearchRepository` wraps the existing public-search helpers for controller use.
+- `moderation_service` binds the three repositories to one connection and owns one transaction for hide-listing and dismiss-report.
 - FR-32 flow: `GET /employer/dashboard` -> `EmployerProfileRepository.get_by_user_id()` -> `get_employer_dashboard_stats()` -> `OpportunityRepository.count_applications_per_listing()` and `count_applications_by_status()` -> `employer/dashboard.html`.
 
 ## Trade-offs
@@ -17,7 +17,7 @@ We moved SQL out of models and controllers so each table has one owner for queri
 - Temporary zero-SQL shims marked `TODO(bonus)` still exist in `EmployerProfile`, `Opportunity`, `Report` and `ModerationAction` for old callers.
 - `tests/conftest.py` mirrors model fakes onto repository methods so older tests keep working during the move.
 - Fake-connection tests check SQL text, parameters and commit/rollback but do not run real SQL; CI starts MySQL 8 and builds `icp_test_db`.
-- `OpportunitySearchRepository` and `SavedOpportunityRepository` still do not extend `BaseRepository`; `SearchRepository` wraps the search helpers without changing their SQL.
+- `OpportunitySearchRepository` and `SavedOpportunityRepository` still do not extend `BaseRepository`; they use their own `db=None` helpers.
 
 ## Evidence
 
