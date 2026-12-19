@@ -55,6 +55,19 @@ def is_safe_next(url):
     return not parts.scheme and not parts.netloc
 
 
+ROLE_AREAS = {"/student": "student", "/employer": "employer", "/admin": "admin"}
+
+
+def next_allowed_for_role(url, role):
+    if not is_safe_next(url):
+        return False
+    path = urlparse(url).path
+    for prefix, owner in ROLE_AREAS.items():
+        if path == prefix or path.startswith(prefix + "/"):
+            return owner == role
+    return True
+
+
 def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):

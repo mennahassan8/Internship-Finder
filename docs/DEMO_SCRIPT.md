@@ -4,7 +4,7 @@
 
 ## Pre-Demo Checklist
 - Container/app running at `http://127.0.0.1:5000` (`docker compose up -d` or `.\venv\Scripts\python.exe src\run.py`).
-- Database seeded (`schema.sql` + `seed.sql` + `seed_employer.sql` + `seed_cv_applications.sql`).
+- Database seeded (`schema.sql` + `seed.sql`).
 - Sample PDF file ready (`sample_cv.pdf`, < 5 MB) and one non-PDF file (`notes.txt`) for negative validation demo.
 
 ---

@@ -16,10 +16,8 @@
    ```
    Get-Content src\database\schema.sql | mysql -u root -p
    Get-Content src\database\seed.sql | mysql -u root -p
-   Get-Content src\database\seed_employer.sql | mysql -u root -p
-   Get-Content src\database\seed_cv_applications.sql | mysql -u root -p
    ```
-   (Or open the four files in MySQL Workbench and run them in that order.)
+   (Or open the two files in MySQL Workbench and run them in that order.)
    If `mysql` is not recognized, first run:
    `$env:PATH += ";C:\Program Files\MySQL\MySQL Server 8.0\bin"`
 

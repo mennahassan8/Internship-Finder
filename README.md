@@ -65,14 +65,12 @@ $mysql = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
 
 Get-Content src\database\schema.sql | & $mysql -u root -p
 Get-Content src\database\seed.sql | & $mysql -u root -p
-Get-Content src\database\seed_employer.sql | & $mysql -u root -p
-Get-Content src\database\seed_cv_applications.sql | & $mysql -u root -p
 ```
 
-`seed_employer.sql` adds two employer profiles (Brightworks = approved,
-NileTech = pending), three published listings and one draft. `seed_cv_applications.sql`
-adds a sample application and status timeline for `omar@university.edu`. All seed files
-are safe to run more than once.
+`seed.sql` loads all demo data: the accounts below (password `Password123`), employer
+profiles (Brightworks approved, NileTech pending), listings in every status, sample
+applications with status history, an interview, saved opportunities, notifications,
+reports and moderation actions. Both files are safe to run more than once.
 
 For an existing database from an earlier phase, run the idempotent migrations:
 

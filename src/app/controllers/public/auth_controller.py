@@ -4,7 +4,7 @@ from ...models.employer_profile import EmployerProfile
 from ...repositories.student_profile_repository import StudentProfileRepository
 from ...repositories.user_repository import UserRepository
 from ...models.user import User
-from ...services.auth_service import is_safe_next
+from ...services.auth_service import next_allowed_for_role
 from ...utils.constants import EMAIL_MAX, LOGIN_PASSWORD_MAX
 
 auth_bp = Blueprint("auth", __name__)
@@ -75,7 +75,7 @@ def login():
     session["role"] = user.role
     session["full_name"] = user.full_name
 
-    if is_safe_next(next_page):
+    if next_allowed_for_role(next_page, user.role):
         return redirect(next_page)
     return redirect(url_for("main.home"))
 

@@ -1,4 +1,5 @@
-from flask import (Blueprint, abort, flash, redirect, render_template,
+import pymysql
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
                    request, session, url_for)
 
 from ...models.application import (
@@ -10,7 +11,9 @@ from ...models.opportunity import Opportunity
 from ...models.student_profile import StudentProfile
 from ...repositories.application_repository import ApplicationRepository
 from ...repositories.cv_repository import CVRepository
+from ...repositories.employer_profile_repository import EmployerProfileRepository
 from ...services.auth_service import current_user, role_required
+from ...services.notification_service import notify
 
 application_bp = Blueprint("application", __name__)
 
@@ -37,6 +40,20 @@ def _apply_context(opp, org, profile, active_cv, existing=None,
         "confirm_eligibility": confirm_eligibility,
         "errors": errors or {},
     }
+
+
+def _notify_employer_of_application(opp, student_name):
+    employer = EmployerProfileRepository().get_by_id(opp.employer_profile_id)
+    if employer is None or not employer.user_id:
+        return
+    try:
+        notify(
+            employer.user_id,
+            "application_submitted",
+            f"{student_name or 'A student'} applied to {opp.title}.",
+        )
+    except (ValueError, pymysql.MySQLError):
+        current_app.logger.exception("Could not notify the employer about a new application")
 
 
 def _handle_apply_submission(opportunity_id):
@@ -95,6 +112,7 @@ def _handle_apply_submission(opportunity_id):
         )
         return render_template("applications/apply.html", **ctx), 400
 
+    _notify_employer_of_application(opp, full_name)
     flash("Your application was submitted.", "success")
     return redirect(url_for("application.detail", application_id=application_id))
 

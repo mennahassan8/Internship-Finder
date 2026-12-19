@@ -39,7 +39,7 @@
             {% if has_endpoint('application.history') %}<a href="{{ url_for('application.history') }}">Applications</a>{% endif %}
             {% if has_endpoint('cv.upload_cv') %}<a href="{{ url_for('cv.upload_cv') }}">My CV</a>{% endif %}
             <a href="{{ url_for('student.show_profile') }}">Profile</a>
-            {% if has_endpoint('saved_opportunity.list_saved') %}<a href="{{ url_for('saved_opportunity.list_saved') }}">Saved opportunities</a>{% endif %}
+            {% if has_endpoint('saved_opportunity.list_saved') %}<a href="{{ url_for('saved_opportunity.list_saved') }}">Saved</a>{% endif %}
           {% elif session.get('role') == 'admin' %}
             <a href="{{ url_for('employer_approval.pending_employers') }}">Pending employers</a>
             <a href="{{ url_for('account_admin.list_accounts') }}">Accounts</a>

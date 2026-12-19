@@ -352,3 +352,24 @@ a:hover { text-decoration: underline; }
 .history-target span { display: block; }
 .history-grid select[aria-invalid="true"] { border-color: var(--error); }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 20px 0; flex-wrap: wrap; }
+.inline-form { margin: 0; display: inline-flex; }
+.password-toggle svg[hidden] { display: none; }
+
+.brand { flex-shrink: 0; }
+.header-inner { gap: 24px; }
+@media (min-width: 1181px) { .nav { gap: 18px; } }
+.nav a, .nav-logout { white-space: nowrap; }
+@media (max-width: 1180px) {
+  .menu-btn { display: flex; }
+  .nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
+    flex-direction: column; align-items: stretch; gap: 0;
+    background: #fff; border-bottom: 1px solid var(--border);
+  }
+  .nav.open { display: flex; }
+  .nav a, .nav .hello { padding: 14px 20px; border-top: 1px solid var(--border); }
+  .nav a.nav-cta { border-radius: 0; }
+  .logout-form { border-top: 1px solid var(--border); }
+  .nav-logout { width: 100%; text-align: left; border: none; border-radius: 0; padding: 14px 20px; }
+}
+.btn:disabled, .btn[disabled] { opacity: .55; cursor: not-allowed; }
