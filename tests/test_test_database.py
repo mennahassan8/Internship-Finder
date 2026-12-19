@@ -1,3 +1,5 @@
+import os
+
 import pymysql
 import pytest
 
@@ -17,7 +19,10 @@ def _mysql_available():
         return False
 
 
-pytestmark = pytest.mark.skipif(not _mysql_available(), reason="MySQL test server not reachable")
+pytestmark = pytest.mark.skipif(
+    os.getenv("REQUIRE_MYSQL") != "1" and not _mysql_available(),
+    reason="MySQL test server not reachable",
+)
 
 
 @pytest.fixture(scope="module")
