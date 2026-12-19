@@ -7,3 +7,6 @@ uploads/
 .pytest_cache/
 .vscode/
 _team/
+coverage-html/
+.coverage
+coverage.xml

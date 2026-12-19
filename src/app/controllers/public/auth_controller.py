@@ -1,7 +1,8 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from ...models.employer_profile import EmployerProfile
-from ...models.student_profile import StudentProfile
+from ...repositories.student_profile_repository import StudentProfileRepository
+from ...repositories.user_repository import UserRepository
 from ...models.user import User
 from ...services.auth_service import is_safe_next
 from ...utils.constants import EMAIL_MAX, LOGIN_PASSWORD_MAX
@@ -35,9 +36,9 @@ def register():
     if errors:
         return render_template("auth/register.html", form=form, errors=errors), 400
 
-    user_id = User.register(form["full_name"], form["email"], password, form["role"])
+    user_id = UserRepository().create(form["full_name"], form["email"], password, form["role"])
     if form["role"] == "student":
-        StudentProfile.create_empty(user_id)
+        StudentProfileRepository().create_empty(user_id)
     else:
         EmployerProfile.create_pending(user_id, form["organization_name"])
 
@@ -59,7 +60,7 @@ def login():
     password = request.form.get("password", "")
 
     too_long = len(email) > EMAIL_MAX or len(password) > LOGIN_PASSWORD_MAX
-    user = User.find_by_email(email) if email and not too_long else None
+    user = UserRepository().find_by_email(email) if email and not too_long else None
     if user is None or not user.authenticate(password):
         flash("Invalid email or password.", "error")
         return render_template("auth/login.html", email=email, next=next_page), 401

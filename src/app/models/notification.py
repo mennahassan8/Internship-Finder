@@ -1,4 +1,3 @@
-from ..db import get_db
 
 TYPE_LABELS = {
     "application_submitted": "New application",
@@ -31,74 +30,31 @@ class Notification:
         return TYPE_LABELS.get(self.notification_type, "Notification")
 
     @staticmethod
+    def _repo(db=None):
+        from ..repositories.notification_repository import NotificationRepository
+
+        return NotificationRepository(db)
+
+    @staticmethod
     def create(user_id, notification_type, message, *, db=None, commit=True):
-        conn = db or get_db()
-        with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO notifications (user_id, message, notification_type) "
-                "VALUES (%s, %s, %s)",
-                (user_id, message, notification_type),
-            )
-            notification_id = cur.lastrowid
-        if commit:
-            conn.commit()
-        return notification_id
+        return Notification._repo(db).create(user_id, notification_type, message, commit=commit)
 
     @staticmethod
     def list_for_user(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM notifications WHERE user_id = %s "
-                "ORDER BY read_at IS NULL DESC, created_at DESC, notification_id DESC",
-                (user_id,),
-            )
-            rows = cur.fetchall()
-        return [Notification(**row) for row in rows]
+        return Notification._repo().list_for_user(user_id)
 
     @staticmethod
     def unread_count(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT COUNT(*) AS total FROM notifications "
-                "WHERE user_id = %s AND read_at IS NULL",
-                (user_id,),
-            )
-            row = cur.fetchone()
-        return row["total"] if row else 0
+        return Notification._repo().unread_count(user_id)
 
     @staticmethod
     def find_for_user(notification_id, user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM notifications WHERE notification_id = %s AND user_id = %s",
-                (notification_id, user_id),
-            )
-            row = cur.fetchone()
-        return Notification(**row) if row else None
+        return Notification._repo().find_for_user(notification_id, user_id)
 
     @staticmethod
     def mark_read(notification_id, user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE notifications SET read_at = NOW() "
-                "WHERE notification_id = %s AND user_id = %s AND read_at IS NULL",
-                (notification_id, user_id),
-            )
-        db.commit()
+        Notification._repo().mark_read(notification_id, user_id)
 
     @staticmethod
     def mark_all_read(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE notifications SET read_at = NOW() "
-                "WHERE user_id = %s AND read_at IS NULL",
-                (user_id,),
-            )
-            changed = cur.rowcount
-        db.commit()
-        return changed
+        return Notification._repo().mark_all_read(user_id)

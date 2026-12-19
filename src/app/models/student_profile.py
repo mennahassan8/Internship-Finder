@@ -1,4 +1,3 @@
-from ..db import get_db
 from ..utils.validators import validate_student_profile
 
 STRENGTH_FIELDS = [
@@ -42,21 +41,18 @@ class StudentProfile:
         return [s.strip() for s in (self.skills or "").split(",") if s.strip()]
 
     @staticmethod
+    def _repo():
+        from ..repositories.student_profile_repository import StudentProfileRepository
+
+        return StudentProfileRepository()
+
+    @staticmethod
     def get_by_user(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM student_profiles WHERE user_id = %s", (user_id,))
-            row = cur.fetchone()
-        return StudentProfile(**row) if row else None
+        return StudentProfile._repo().get_by_user_id(user_id)
 
     @staticmethod
     def create_empty(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("INSERT INTO student_profiles (user_id) VALUES (%s)", (user_id,))
-            profile_id = cur.lastrowid
-        db.commit()
-        return profile_id
+        return StudentProfile._repo().create_empty(user_id)
 
     @staticmethod
     def get_or_create(user_id):
@@ -67,13 +63,4 @@ class StudentProfile:
         return profile
 
     def save(self):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "UPDATE student_profiles SET university = %s, program = %s, "
-                "graduation_year = %s, skills = %s, interests = %s, experience_summary = %s "
-                "WHERE student_profile_id = %s",
-                (self.university, self.program, self.graduation_year, self.skills,
-                 self.interests, self.experience_summary, self.student_profile_id),
-            )
-        db.commit()
+        StudentProfile._repo().update(self)

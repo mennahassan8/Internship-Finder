@@ -2,7 +2,8 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UPLOAD_FOLDER=/app/uploads
+    UPLOAD_FOLDER=/app/uploads \
+    APP_CONFIG=production
 
 WORKDIR /app
 

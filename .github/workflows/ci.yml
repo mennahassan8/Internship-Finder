@@ -6,8 +6,27 @@ on:
 
 jobs:
   tests:
-    name: Unit tests
+    name: Tests and coverage
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest_root_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: test_root_password
+      TEST_DB_NAME: icp_test_db
+      REQUIRE_MYSQL: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -19,8 +38,23 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run tests
-        run: pytest -v
+      - name: Build the isolated test database
+        run: python src/database/test_db.py
+
+      - name: Run tests with coverage (80% minimum)
+        run: >-
+          pytest -v -rs
+          --cov=src/app/controllers --cov=src/app/repositories
+          --cov-report=term-missing --cov-report=html:coverage-html
+          --cov-fail-under=80
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage-html
+          if-no-files-found: ignore
 
   docker:
     name: Docker build and verify

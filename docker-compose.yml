@@ -21,6 +21,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      APP_CONFIG: production
       SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
       DB_HOST: db
       DB_PORT: "3306"

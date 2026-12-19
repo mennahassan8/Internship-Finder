@@ -1,4 +1,5 @@
-from ..models.notification import MAX_MESSAGE_LENGTH, TYPE_LABELS, Notification
+from ..models.notification import MAX_MESSAGE_LENGTH, TYPE_LABELS
+from ..repositories.notification_repository import NotificationRepository
 
 
 class UnknownNotificationType(ValueError):
@@ -13,8 +14,4 @@ def notify(user_id, notification_type, message, *, db=None, commit=True):
     text = " ".join(str(message).split())[:MAX_MESSAGE_LENGTH]
     if not text:
         raise ValueError("A notification needs a message.")
-    if db is not None or not commit:
-        return Notification.create(
-            user_id, notification_type, text, db=db, commit=commit
-        )
-    return Notification.create(user_id, notification_type, text)
+    return NotificationRepository(db).create(user_id, notification_type, text, commit=commit)

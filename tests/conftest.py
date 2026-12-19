@@ -39,6 +39,9 @@ from app.repositories.opportunity_repository import OpportunityRepository
 from app.repositories.opportunity_search_repository import OpportunitySearchRepository
 from app.repositories.report_repository import ReportRepository
 from app.repositories.saved_opportunity_repository import SavedOpportunityRepository
+from app.repositories.notification_repository import NotificationRepository
+from app.repositories.student_profile_repository import StudentProfileRepository
+from app.repositories.user_repository import UserRepository
 from app.services import moderation_service
 
 # Registration now requires a strong password; tests use one valid value so
@@ -146,6 +149,21 @@ _MODEL_TO_REPO = {
     ),
     (SavedOpportunity, "saved_map"): ((SavedOpportunityRepository, "saved_map"),),
     (SavedOpportunity, "list_by_student"): ((SavedOpportunityRepository, "list_by_student"),),
+    (User, "register"): ((UserRepository, "create"),),
+    (User, "find_by_email"): ((UserRepository, "find_by_email"),),
+    (User, "find_by_id"): ((UserRepository, "get_by_id"),),
+    (User, "list_accounts"): ((UserRepository, "list_accounts"),),
+    (User, "set_status"): ((UserRepository, "set_status"),),
+    (User, "update_full_name"): ((UserRepository, "update_full_name"),),
+    (StudentProfile, "get_by_user"): ((StudentProfileRepository, "get_by_user_id"),),
+    (StudentProfile, "create_empty"): ((StudentProfileRepository, "create_empty"),),
+    (StudentProfile, "save"): ((StudentProfileRepository, "update"),),
+    (Notification, "create"): ((NotificationRepository, "create"),),
+    (Notification, "list_for_user"): ((NotificationRepository, "list_for_user"),),
+    (Notification, "unread_count"): ((NotificationRepository, "unread_count"),),
+    (Notification, "find_for_user"): ((NotificationRepository, "find_for_user"),),
+    (Notification, "mark_read"): ((NotificationRepository, "mark_read"),),
+    (Notification, "mark_all_read"): ((NotificationRepository, "mark_all_read"),),
 }
 
 
@@ -982,8 +1000,7 @@ def fake_db(monkeypatch):
 
 
 def make_app(upload_folder=None):
-    app = create_app()
-    app.config.update(TESTING=True, SECRET_KEY="test", CSRF_ENABLED=False)
+    app = create_app("testing")
     if upload_folder:
         app.config["UPLOAD_FOLDER"] = upload_folder
     return app

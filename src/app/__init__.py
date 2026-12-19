@@ -1,18 +1,21 @@
 import pymysql
 from flask import Flask, render_template, session
 
-from .config import Config
-from .db import close_db
-from .models.notification import Notification
+from .config import get_config
+from .db import DatabaseManager
+from .repositories.notification_repository import NotificationRepository
 from .services.auth_service import check_csrf, csrf_token, load_current_user
 from .utils import constants as validation_constants
 from .utils.validators import graduation_year_range
 
 
-def create_app(config_class=Config):
+def create_app(config_name=None):
+    config_class = get_config(config_name)
+    config_class.validate()
     app = Flask(__name__, template_folder="views")
     app.config.from_object(config_class)
-    app.teardown_appcontext(close_db)
+    app.config["CONFIG_NAME"] = config_class.__name__
+    DatabaseManager.instance().init_app(app)
 
     from .controllers import register_blueprints
 
@@ -53,7 +56,7 @@ def create_app(config_class=Config):
             if not user_id:
                 return 0
             try:
-                return Notification.unread_count(user_id)
+                return NotificationRepository().unread_count(user_id)
             except pymysql.MySQLError:
                 return 0
 

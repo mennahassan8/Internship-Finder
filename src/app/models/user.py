@@ -1,7 +1,6 @@
 
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash
 
-from ..db import get_db
 from ..utils.constants import PASSWORD_MIN, ROLES
 from ..utils.validators import (
     validate_email, validate_full_name, validate_new_password,
@@ -72,62 +71,31 @@ class User:
         return self.account_status == "suspended"
 
     @staticmethod
+    def _repo():
+        from ..repositories.user_repository import UserRepository
+
+        return UserRepository()
+
+    @staticmethod
     def register(full_name, email, password, role):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute(
-                "INSERT INTO users (full_name, email, password_hash, role) "
-                "VALUES (%s, %s, %s, %s)",
-                (full_name, email.lower(), generate_password_hash(password), role),
-            )
-            user_id = cur.lastrowid
-        db.commit()
-        return user_id
+        return User._repo().create(full_name, email, password, role)
 
     @staticmethod
     def find_by_email(email):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM users WHERE email = %s", (email.lower(),))
-            row = cur.fetchone()
-        return User(**row) if row else None
+        return User._repo().find_by_email(email)
 
     @staticmethod
     def find_by_id(user_id):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
-            row = cur.fetchone()
-        return User(**row) if row else None
+        return User._repo().get_by_id(user_id)
 
     @staticmethod
     def list_accounts(search=""):
-        db = get_db()
-        sql = ("SELECT user_id, full_name, email, role, account_status, created_at "
-               "FROM users")
-        params = ()
-        if search:
-            sql += " WHERE full_name LIKE %s OR email LIKE %s"
-            like = f"%{search}%"
-            params = (like, like)
-        sql += " ORDER BY FIELD(role, 'admin', 'employer', 'student'), full_name"
-        with db.cursor() as cur:
-            cur.execute(sql, params)
-            return cur.fetchall()
+        return User._repo().list_accounts(search)
 
     @staticmethod
     def set_status(user_id, status):
-        if status not in ACCOUNT_STATUSES:
-            raise ValueError(status)
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("UPDATE users SET account_status = %s WHERE user_id = %s",
-                        (status, user_id))
-        db.commit()
+        User._repo().set_status(user_id, status)
 
     @staticmethod
     def update_full_name(user_id, full_name):
-        db = get_db()
-        with db.cursor() as cur:
-            cur.execute("UPDATE users SET full_name = %s WHERE user_id = %s", (full_name, user_id))
-        db.commit()
+        User._repo().update_full_name(user_id, full_name)
