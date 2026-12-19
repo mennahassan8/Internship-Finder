@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS applications (
     opportunity_id     INT NOT NULL,
     cv_id              INT NULL,
     cover_message      TEXT NULL,
-    current_status     ENUM('submitted','under_review','shortlisted','accepted','rejected','withdrawn')
+    current_status     ENUM('submitted','under_review','shortlisted','accepted','rejected')
                        NOT NULL DEFAULT 'submitted',
     submitted_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_app_student FOREIGN KEY (student_profile_id)

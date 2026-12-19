@@ -9,7 +9,6 @@ STATUS_LABELS = {
     "shortlisted": "Shortlisted",
     "accepted": "Accepted",
     "rejected": "Rejected",
-    "withdrawn": "Withdrawn",
 }
 
 

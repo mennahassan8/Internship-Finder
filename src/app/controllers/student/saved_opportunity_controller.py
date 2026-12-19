@@ -5,8 +5,8 @@ from ...models.application import Application
 from ...models.saved_opportunity import (DuplicateSavedOpportunityError,
                                          SavedOpportunity)
 from ...models.student_profile import StudentProfile
+from ...repositories.opportunity_search_repository import OpportunitySearchRepository
 from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
-from ...repositories.search_repository import SearchRepository
 from ...services.auth_service import is_safe_next, role_required
 
 saved_opportunity_bp = Blueprint(
@@ -37,7 +37,7 @@ def _render_save_error(opp, org, student_profile_id, message):
 
 
 def _handle_save(opportunity_id):
-    bundle = SearchRepository().find_public(opportunity_id)
+    bundle = OpportunitySearchRepository.find_public(opportunity_id)
     if bundle is None:
         abort(404)
 

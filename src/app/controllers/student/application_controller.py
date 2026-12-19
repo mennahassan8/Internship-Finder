@@ -1,15 +1,10 @@
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 
-from ...models.application import (
-    Application,
-    ApplicationWithdrawalError,
-    DuplicateApplicationError,
-)
+from ...models.application import Application, DuplicateApplicationError
 from ...models.cv import CV
 from ...models.opportunity import Opportunity
 from ...models.student_profile import StudentProfile
-from ...services.application_withdrawal_service import ApplicationWithdrawalService
 from ...services.auth_service import current_user, role_required
 
 application_bp = Blueprint("application", __name__)
@@ -156,22 +151,3 @@ def submit_application():
     if not opportunity_id:
         abort(400)
     return _handle_apply_submission(opportunity_id)
-
-
-@application_bp.route("/student/applications/<int:application_id>/withdraw", methods=["POST"])
-@role_required("student")
-def withdraw(application_id):
-    profile = StudentProfile.get_or_create(session["user_id"])
-    try:
-        withdrawn = ApplicationWithdrawalService().withdraw(
-            application_id, profile.student_profile_id, session["user_id"]
-        )
-    except ApplicationWithdrawalError as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("application.detail", application_id=application_id))
-
-    if not withdrawn:
-        abort(404)
-
-    flash("Your application was withdrawn.", "success")
-    return redirect(url_for("application.detail", application_id=application_id))

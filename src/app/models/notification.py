@@ -3,7 +3,6 @@ from ..db import get_db
 TYPE_LABELS = {
     "application_submitted": "New application",
     "application_status": "Application update",
-    "application_withdrawn": "Application withdrawn",
     "interview_scheduled": "Interview scheduled",
     "interview_changed": "Interview changed",
     "interview_cancelled": "Interview cancelled",

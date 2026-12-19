@@ -8,16 +8,14 @@ from .cv import CV
 from .opportunity import Opportunity, REMOTE_LABELS, TYPE_LABELS
 from .student_profile import StudentProfile
 
-STATUSES = ("submitted", "under_review", "shortlisted", "accepted", "rejected", "withdrawn")
+STATUSES = ("submitted", "under_review", "shortlisted", "accepted", "rejected")
 ACTIVE_STATUSES = ("submitted", "under_review", "shortlisted", "accepted")
-WITHDRAWABLE_STATUSES = ("submitted", "under_review", "shortlisted")
 ALLOWED_TRANSITIONS = {
-    "submitted": ("under_review", "withdrawn"),
-    "under_review": ("shortlisted", "rejected", "withdrawn"),
-    "shortlisted": ("accepted", "rejected", "withdrawn"),
+    "submitted": ("under_review",),
+    "under_review": ("shortlisted", "rejected"),
+    "shortlisted": ("accepted", "rejected"),
     "accepted": (),
     "rejected": (),
-    "withdrawn": (),
 }
 COVER_MESSAGE_LIMIT = 2000
 APPLICANT_SORT_MAP = {
@@ -28,10 +26,6 @@ APPLICANT_SORT_MAP = {
 
 class DuplicateApplicationError(Exception):
     """Raised when a student already has an application for an opportunity."""
-
-
-class ApplicationWithdrawalError(ValueError):
-    """Raised when an application cannot be withdrawn in its current state."""
 
 
 def _format_dt(value):
@@ -69,10 +63,6 @@ class Application:
     @staticmethod
     def is_transition_allowed(old_status, new_status):
         return new_status in ALLOWED_TRANSITIONS.get(old_status, ())
-
-    @staticmethod
-    def is_withdrawable(status):
-        return status in WITHDRAWABLE_STATUSES
 
     @staticmethod
     def change_status(application_id, new_status, changed_by, change_note=None):
