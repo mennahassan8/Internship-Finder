@@ -17,6 +17,17 @@
   <span class="badge {{ application.status_badge_class() }}">{{ application.status_label() }}</span>
 </div>
 
+{% if application.is_withdrawable(application.current_status) %}
+<div class="card section-card">
+  <h2 class="card-title">Withdraw application</h2>
+  <p class="cv-hint">You can withdraw while your application is still open for review.</p>
+  <form method="post" action="{{ url_for('application.withdraw', application_id=application.application_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline btn-sm" type="submit">Withdraw application</button>
+  </form>
+</div>
+{% endif %}
+
 <div class="card">
   <h2 class="card-title">Status timeline</h2>
   {% if history %}

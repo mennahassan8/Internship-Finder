@@ -1,8 +1,8 @@
 from flask import Blueprint, abort, render_template, request, session
 
 from ...models.student_profile import StudentProfile
-from ...repositories.opportunity_search_repository import OpportunitySearchRepository
 from ...repositories.saved_opportunity_repository import SavedOpportunityRepository
+from ...repositories.search_repository import SearchRepository
 
 search_bp = Blueprint("search", __name__)
 
@@ -18,7 +18,7 @@ def index():
     sort = request.args.get("sort", "newest").strip() or "newest"
     page = request.args.get("page", 1, type=int) or 1
 
-    opportunities = OpportunitySearchRepository.search(
+    opportunities = SearchRepository().search(
         q=q,
         opp_type=opp_type,
         location=location,
@@ -51,7 +51,7 @@ def index():
 
 @search_bp.route("/opportunities/<int:opp_id>")
 def detail(opp_id):
-    record = OpportunitySearchRepository.find_public(opp_id)
+    record = SearchRepository().find_public(opp_id)
     if not record:
         abort(404)
 
